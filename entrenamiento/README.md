@@ -7,7 +7,7 @@ Código, resultados y figuras con los que se entrenaron, compararon y exportaron
 - **Datos:** export Roboflow «GulupaScan v2», 883 fotos con el fondo reemplazado por gris (114, 114, 114) y polígonos dibujados a mano. Clases: 0 fruto, 1 antracnosis, 2 mancha de aceite, 3 sarna. Partición 690 / 84 / 109 (entrenamiento / validación / prueba), sin fotos del mismo fruto en dos particiones (`00b_deduplicar.py`).
 - **Modelos comparados:** YOLOv8, YOLO11 y YOLO26 de segmentación en tamaños n y s a 640 px, y una cadena de dos etapas (fruto con YOLO26n y lesiones con YOLO26s a 1024 px).
 - **Modelo elegido para la app:** YOLO26n-seg a 640 px (`corridas/E1_yolo26n_640`). En la prueba igualó a la cadena de dos etapas sin diferencias significativas (bootstrap pareado, p ≥ 0,08). Es 10 veces más rápido en CPU y pesa 5 veces menos.
-- **Severidad:** 100 × área de lesiones dentro del fruto / área del fruto. Se compara con la anotada mediante error absoluto medio (MAE), concordancia de Lin (CCC) y kappa ponderado sobre la escala de grados 1–10 de la app.
+- **Severidad:** 100 × área de lesiones dentro del fruto / área del fruto. Se compara con la anotada mediante error absoluto medio (MAE), concordancia de Lin (CCC) y kappa con ponderación cuadrática sobre cinco grados de severidad (0, ≤ 5, ≤ 25, ≤ 50 y > 50 %). No es la escala 1–10 que muestra la app.
 
 | Prueba (109 fotos) | mAP50-95 lesiones | mIoU lesiones | Severidad MAE (pp) | CCC | κ ponderado | CPU ONNX |
 |---|---|---|---|---|---|---|
