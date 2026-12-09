@@ -110,9 +110,9 @@
     <string name="class_moderate">Fruto con daños moderados (Categoría II)</string>
     <string name="class_severe">Fruto con daños severos (Descarte / Industria)</string>
     <string name="advice_healthy">Apto para exportación según la inspección visual. Continúa con las buenas prácticas agrícolas de monitoreo.</string>
-    <string name="advice_light">Daño leve (&lt; 5%). Apto para mercado fresco nacional o exportación grado I. Monitorear el lote.</string>
-    <string name="advice_moderate">Daño moderado (5–20%). Evaluar destino agroindustrial o mercado local. Aplicar control fitosanitario preventivo.</string>
-    <string name="advice_severe">Daño severo (&gt; 20%). Descarte de exportación. Separar de los lotes y realizar manejo fitosanitario urgente.</string>
+    <string name="advice_light">Daño leve (&lt; 10%). Apto para mercado fresco nacional o exportación grado I. Monitorear el lote.</string>
+    <string name="advice_moderate">Daño moderado (10–30%). Evaluar destino agroindustrial o mercado local. Aplicar control fitosanitario preventivo.</string>
+    <string name="advice_severe">Daño severo (≥ 30%). Descarte de exportación. Separar de los lotes y realizar manejo fitosanitario urgente.</string>
     <string name="share_header">Reporte de Análisis Fitosanitario · GulupaScan</string>
     <string name="tech_title">Detalles técnicos y Métricas</string>
     <string name="tech_original">Imagen original</string>
@@ -135,7 +135,7 @@
     <string name="tech_time_total">Tiempo total de cómputo</string>
     <string name="tech_fps">Tasa de procesamiento (FPS)</string>
     <string name="tech_input_size">Resoluciones de entrada</string>
-    <string name="tech_model_size">Peso de modelos (int8)</string>
+    <string name="tech_model_size">Peso de modelos</string>
     <string name="tech_total">Severidad epidérmica total</string>
     <string name="hist_title">Mis reportes anteriores</string>
     <string name="hist_empty">Aún no tienes reportes guardados. Analiza un fruto y pulsa «Guardar resultado».</string>
@@ -169,7 +169,7 @@
     <string name="set_role">Rol / ocupación</string>
     <string name="set_analysis">Motor de análisis</string>
     <string name="set_offline_mode">Inferencia local en el teléfono (Offline)</string>
-    <string name="set_offline_desc">Ejecuta los modelos ONNX int8 directamente en tu dispositivo sin necesidad de internet ni datos móviles.</string>
+    <string name="set_offline_desc">Ejecuta los modelos ONNX directamente en tu dispositivo sin necesidad de internet ni datos móviles.</string>
     <string name="set_server">Servidor remoto opcional (URL)</string>
     <string name="set_server_reset">Restaurar URL por defecto</string>
     <string name="set_demo">Modo demostración</string>
@@ -359,7 +359,7 @@
     <string name="pdf_conf_fruit">Confianza Localización Fruto:</string>
     <string name="pdf_conf_damage">Confianza Detección Daño:</string>
     <string name="pdf_model_size">Tamaño Modelos en App:</string>
-    <string name="pdf_model_size_value">Fruto: 3.1 MB | Lesiones: 3.2 MB</string>
+    <string name="pdf_model_size_value">Fruto: %1$s MB int8 | Lesiones: %2$s MB %3$s</string>
     <string name="pdf_breakdown">DESGLOSE CUANTIFICADO POR TIPO DE LESIÓN</string>
     <string name="pdf_col_damage">Patógeno / Daño</string>
     <string name="pdf_col_agent">Agente Causal</string>
@@ -372,9 +372,9 @@
     <string name="pdf_healthy_tissue">Tejido sano</string>
     <string name="pdf_advice_t">RECOMENDACIONES AGRONÓMICAS Y MANEJO EN CAMPO</string>
     <string name="pdf_advice_healthy">Lote en excelente estado fitosanitario. Mantener las labores de deschuponado, podas de aireación y monitoreo continuo semanal para sostener la calificación de exportación.</string>
-    <string name="pdf_advice_light" formatted="false">Se identifican focos incipientes de daño (&lt; 5%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas.</string>
-    <string name="pdf_advice_moderate" formatted="false">Severidad moderada (5-20%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa.</string>
-    <string name="pdf_advice_severe" formatted="false">Fruto con daño severo (&gt; 20%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo.</string>
+    <string name="pdf_advice_light" formatted="false">Se identifican focos incipientes de daño (&lt; 10%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas.</string>
+    <string name="pdf_advice_moderate" formatted="false">Severidad moderada (10–30%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa.</string>
+    <string name="pdf_advice_severe" formatted="false">Fruto con daño severo (≥ 30%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo.</string>
     <string name="pdf_footer">Universidad Nacional de Colombia · Facultad de Ciencias Agrarias · GuluScan Inferencia Edge</string>
     <string name="pdf_page">Página 1 de 1 · Reporte de Exportación</string>
 </resources>

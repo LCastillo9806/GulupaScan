@@ -88,6 +88,8 @@ import co.edu.unal.gulupascan.ui.components.SecondaryButton
 import co.edu.unal.gulupascan.ui.components.SeverityScale
 import co.edu.unal.gulupascan.ui.components.pct
 import co.edu.unal.gulupascan.ui.components.shareContent
+import co.edu.unal.gulupascan.ui.theme.DamageAnthracnose
+import co.edu.unal.gulupascan.ui.theme.DamageOilSpot
 import co.edu.unal.gulupascan.ui.theme.DamageScab
 import co.edu.unal.gulupascan.ui.theme.BrandDark
 import co.edu.unal.gulupascan.ui.theme.BrandSoft
@@ -459,9 +461,11 @@ fun TechDetailsScreen(a: Analysis, onBack: () -> Unit) {
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            // Colores de las máscaras de lesiones (iguales a ConfigGulupa en OnnxAnalyzer.kt)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Legend(DamageAnthracnose, stringResource(R.string.dmg_anthracnose))
+                Legend(DamageOilSpot, stringResource(R.string.dmg_oil_spot))
                 Legend(DamageScab, stringResource(R.string.dmg_scab))
-                Legend(Healthy, stringResource(R.string.dmg_healthy))
             }
 
             GsCard {
@@ -490,7 +494,7 @@ fun TechDetailsScreen(a: Analysis, onBack: () -> Unit) {
                     if (a.photoWidth > 0) Metric(stringResource(R.string.tech_photo_size), "${a.photoWidth} x ${a.photoHeight} px")
                     if (a.cropSidePx > 0) Metric(stringResource(R.string.tech_crop_size), "${a.cropSidePx} px")
                     Metric(stringResource(R.string.tech_input_size), stringResource(R.string.tech_input_value))
-                    Metric(stringResource(R.string.tech_model_size), "gulupa_fruto: 3.2 MB | gulupa_lesiones: 3.3 MB")
+                    Metric(stringResource(R.string.tech_model_size), "gulupa_fruto: ${ModeloInfo.MB_FRUTO} MB int8 | gulupa_lesiones: ${ModeloInfo.MB_LESIONES} MB ${ModeloInfo.FORMATO}")
                     Metric(stringResource(R.string.tech_total), pct(a.totalDamagePct))
                 }
             }
