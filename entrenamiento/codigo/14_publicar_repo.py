@@ -52,6 +52,10 @@ def main():
                 copiar(p, os.path.join(DST, 'corridas', run, f))
         if run in PESOS and os.path.exists(os.path.join(d, 'weights', 'best.pt')):
             copiar(os.path.join(d, 'weights', 'best.pt'), os.path.join(DST, 'corridas', run, 'best.pt'))
+        # ONNX listo para la app: fp32, NMS en el grafo (exportado por 12_onnx_app.py)
+        onnx = os.path.join(R, 'despliegue', f'{run}_fp32.onnx')
+        if run in PESOS and os.path.exists(onnx):
+            copiar(onnx, os.path.join(DST, 'corridas', run, f'{run}_fp32.onnx'))
     n = sum(len(fs) for _, _, fs in os.walk(DST))
     mb = sum(os.path.getsize(os.path.join(a, f)) for a, _, fs in os.walk(DST) for f in fs) / 2 ** 20
     print(f'{n} archivos, {mb:.1f} MB en {DST}')

@@ -1,6 +1,9 @@
 """Entrena un modelo Ultralytics con hiperparámetros comunes a todos los experimentos.
 
-uso: python 01_entrenar.py <modelo.pt> <dataset: multi|fruto|lesiones|cls> <imgsz> <nombre> [epocas] [batch] [seed]
+uso: python 01_entrenar.py <modelo.pt> <dataset: multi|fruto|lesiones|cls> <imgsz> <nombre> [epocas] [batch] [seed] [hiperparametros.yaml]
+
+Con hiperparametros.yaml (p. ej. runs/T1_yolo26n_tune/best_hyperparameters.yaml) esos valores reemplazan a los comunes
+y se entrena con AdamW, igual que en el ajuste.
 """
 import sys, os, json, time
 from ultralytics import YOLO
@@ -35,8 +38,12 @@ def main():
                   scale=0.3, mosaic=1.0, mixup=0.0, copy_paste=0.1, overlap_mask=False)
     else:
         kw.update(degrees=180, flipud=0.5, fliplr=0.5, hsv_h=0.01)
+    hyp = sys.argv[8] if len(sys.argv) > 8 else None
+    if hyp:
+        import yaml
+        kw.update({k: v for k, v in yaml.safe_load(open(hyp)).items()}, optimizer='AdamW')
     m.train(**kw)
-    json.dump(dict(modelo=w, dataset=ds, imgsz=imgsz, epocas=ep, batch=batch, seed=seed,
+    json.dump(dict(modelo=w, dataset=ds, imgsz=imgsz, epocas=ep, batch=batch, seed=seed, hiperparametros=hyp,
                    minutos=round((time.time() - t0) / 60, 2)), open(os.path.join(out, 'fin.json'), 'w'))
 
 

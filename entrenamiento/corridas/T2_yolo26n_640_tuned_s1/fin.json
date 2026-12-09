@@ -1,0 +1,1 @@
+{"modelo": "yolo26n-seg.pt", "dataset": "multi", "imgsz": 640, "epocas": 150, "batch": 16, "seed": 1, "hiperparametros": "runs/T1_yolo26n_tune/best_hyperparameters.yaml", "minutos": 26.8}

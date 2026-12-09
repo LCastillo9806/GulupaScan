@@ -18,6 +18,17 @@ Código, resultados y figuras con los que se entrenaron, compararon y exportaron
 
 \* Latencia de la cadena completa de la app en la CPU del PC (localizador de fruto + recorte + modelo de lesiones), medida con `12_onnx_app.py`.
 
+## Modelos ONNX listos para usar
+
+Los dos en fp32, con la NMS dentro del grafo (`nms=True, conf=0.001, iou=0.7`, opset 17, entrada 640 × 640). La app los lee sin cambios.
+
+| Archivo | Qué es | CCC severidad (prueba) | En la app |
+|---|---|---|---|
+| `corridas/E1_yolo26n_640/E1_yolo26n_640_fp32.onnx` | YOLO26n-seg con los hiperparámetros por defecto | 0,884 | **Sí**: es `gulupa_lesiones.onnx` (sha256 `afc250a6…`) |
+| `corridas/T2_yolo26n_640_tuned/T2_yolo26n_640_tuned_fp32.onnx` | YOLO26n-seg reentrenado con los hiperparámetros del ajuste (`corridas/T1_yolo26n_tune/best_hyperparameters.yaml`) | 0,789 | No: rindió menos en validación y en prueba |
+
+El ajuste evolutivo (30 variantes de 30 épocas) eligió hiperparámetros que rinden en corridas cortas pero no en el entrenamiento completo de 150 épocas. Cada corrida junto a su ONNX incluye `best.pt`, `args.yaml` y `results.csv`. Las carpetas `_s1` y `_s2` son las mismas configuraciones con otras semillas; miden la variación del entrenamiento.
+
 ## Exportación para la app
 
 La app lee la salida «de extremo a extremo» `[1, 300, 38]` + prototipos `[1, 32, 160, 160]`. YOLO26 la produce de dos maneras, y no rinden igual:
