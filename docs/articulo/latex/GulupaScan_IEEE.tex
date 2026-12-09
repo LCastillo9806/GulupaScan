@@ -1,0 +1,338 @@
+\documentclass[lettersize,journal]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{array}
+\usepackage{stfloats}
+\addto\captionsspanish{\renewcommand{\figurename}{Fig.}\renewcommand{\tablename}{TABLA}}
+\renewcommand{\IEEEkeywordsname}{Términos de indexación}
+\graphicspath{{figuras/}}
+
+\begin{document}
+
+\title{Segmentación de instancias con YOLO26 para estimar en el teléfono la severidad de daños epidérmicos en gulupa}
+
+\author{Luis~Alberto~Castillo~Sanabria, Jesús~Enrique~Flores-Riera, Diego~Humberto~Lavado~González y Daniel~Felipe~Ahumada~Hernández\thanks{Manuscrito preparado el 9 de diciembre de 2026.}\thanks{L. A. Castillo Sanabria y J. E. Flores-Riera están con la Facultad de Ciencias Agrarias, Universidad Nacional de Colombia, Bogotá, Colombia (e-mail: alcastillosa@unal.edu.co; jfloresr@unal.edu.co). ORCID: 0009-0000-2089-9381 (L. A. Castillo Sanabria); 0000-0002-8167-4212 (J. E. Flores-Riera).}\thanks{D. H. Lavado González y D. F. Ahumada Hernández están con la Facultad de Ingeniería, Universidad Nacional de Colombia, Bogotá, Colombia (e-mail: dahumada@unal.edu.co).}\thanks{El código, los modelos y los resultados están en \protect\url{https://github.com/LCastillo9806/GulupaScan}.}}
+
+\markboth{IEEE Transactions on AgriFood Electronics}{Castillo Sanabria \MakeLowercase{\textit{et al.}}: Severidad de daños epidérmicos en gulupa con YOLO26}
+
+\maketitle
+
+\begin{abstract}
+La severidad de los daños epidérmicos, el porcentaje de cáscara afectada, define la categoría comercial de la gulupa (\textit{Passiflora edulis} f. \textit{edulis}) de exportación, pero hoy se estima a ojo. Este trabajo compara siete configuraciones de segmentación de instancias (YOLO26, YOLO11 y YOLOv8 en tamaños nano y small, y una cadena de dos etapas) para segmentar el fruto y tres daños, antracnosis, mancha de aceite y roña, en 883 imágenes anotadas, con un control explícito de fuga entre particiones. En la partición de prueba (109 frutos), YOLO26n-seg a 640 px obtuvo el mayor mAP50-95 de lesiones (0,312) y estimó la severidad con un coeficiente de concordancia de Lin (CCC) de 0,884 y un error absoluto medio de 5,3 puntos porcentuales; la cadena de dos etapas no fue significativamente mejor (p $\geq$ 0,08) y fue 10 veces más lenta. La roña se segmenta bien (Dice 0,88), mientras que la antracnosis y la mancha de aceite se confunden entre sí (AP50 $\approx$ 0,2), sin que eso degrade la severidad total. El modelo se exportó a ONNX con la supresión de no máximos dentro del grafo y se integró en la aplicación GulupaScan para Android e iOS, que funciona sin conexión. En la cadena completa de la aplicación la severidad alcanza un CCC de 0,892, frente a 0,143 de la versión anterior, y el análisis tarda unos 0,3 s por foto en un emulador de Android.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Aplicación móvil, aprendizaje profundo, enfermedades de frutos, \textit{Passiflora edulis}, segmentación de instancias, severidad de enfermedades, visión por computador, YOLO.
+\end{IEEEkeywords}
+
+
+\section{Introducción}
+\IEEEPARstart{L}{a} gulupa (\textit{Passiflora edulis} f. \textit{edulis}) se cultiva en Colombia sobre todo para exportación, y su precio depende de la apariencia de la cáscara. La antracnosis, la mancha de aceite y la roña dejan lesiones epidérmicas que bajan la categoría comercial del fruto aunque la pulpa esté intacta. Hoy la inspección es visual, y la severidad, el porcentaje de la superficie afectada, se estima a ojo, con poca repetibilidad entre evaluadores~\cite{bock2010,bock2020}.
+
+El aprendizaje profundo ya reconoce enfermedades en imágenes de plantas con alta exactitud~\cite{mohanty,kamilaris}, aunque su desempeño depende mucho de cómo se construyen y se dividen los datos~\cite{barbedo}. La mayoría de esos trabajos clasifica la imagen completa. Medir la severidad exige más: la severidad es un cociente de áreas, tejido con lesión sobre tejido del fruto, así que hay que separar el fruto del fondo, el tejido sano del dañado y asignar cada lesión a su daño. Es un problema de segmentación de instancias, resuelto en general por arquitecturas de dos fases como Mask R-CNN~\cite{he} o de una fase como YOLACT~\cite{bolya} y la familia YOLO~\cite{redmon,yolov8,yolo11,yolo26}. Las variantes livianas de YOLO son candidatas naturales para correr dentro de un teléfono, sin conexión, mediante ONNX Runtime~\cite{onnx}.
+
+Este trabajo elige y lleva al teléfono un modelo de segmentación para la aplicación GulupaScan. Sus aportes son cuatro: 1) un conjunto de evaluación de 883 imágenes libre de fuga entre particiones~\cite{kapoor}; 2) una comparación de siete configuraciones (YOLO26, YOLO11 y YOLOv8 en tamaños nano y small, y una cadena de dos etapas que primero quita el fondo); 3) una evaluación que mide, además de la precisión de las máscaras, la concordancia de la severidad estimada con la anotada; y 4) la integración del modelo elegido en la aplicación para Android e iOS, con su exactitud medida en la cadena completa de la aplicación y sus tiempos en emuladores de ambas plataformas.
+
+
+\section{Materiales y métodos}
+\subsection{Conjunto de datos y control de fuga}
+Se usaron 883 fotografías de gulupa anotadas en Roboflow (versión 2) con polígonos de cuatro clases: fruto, antracnosis, mancha de aceite y roña. Las imágenes llegan recortadas al fruto, con el fondo gris uniforme (RGB 114). Cada fruto lleva un polígono de contorno, y sobre él se anotan las lesiones como instancias independientes. La partición final fue de 690 imágenes de entrenamiento, 84 de validación y 109 de prueba; la prueba no se usó para elegir épocas ni hiperparámetros.
+
+El conjunto contenía ráfagas, varias fotos del mismo fruto tomadas con segundos de diferencia. Dos imágenes se consideraron del mismo grupo si tenían la misma clase, nombres de archivo próximos (diferencia $\leq$ 5 en la numeración o $\leq$ 60 s en la marca de hora) y una distancia de hash perceptual $\leq$ 12~\cite{zauner}. Los grupos se cerraron por unión transitiva, y los 54 que cruzaban particiones se movieron completos a entrenamiento. Una revisión de áreas anómalas eliminó además dos polígonos erróneos: una mancha de aceite que cubría el fruto entero y una roña que cubría la imagen completa.
+
+\subsection{Definición de severidad}
+La severidad de un fruto es la fracción de su área cubierta por lesiones:
+
+\begin{equation}
+\mathrm{Sev}\,(\%) = 100\cdot\frac{\left|\left(L_{a}\cup L_{m}\cup L_{r}\right)\cap F\right|}{|F|}
+\label{eq:sev}
+\end{equation}
+donde $F$ es la máscara del fruto y $L_a$, $L_m$ y $L_r$ son las uniones de las máscaras de antracnosis, mancha de aceite y roña. La severidad por daño se calcula igual con la máscara de cada clase. Para el análisis ordinal se usaron cinco grados: 0 \%, (0,~5], (5,~25], (25,~50] y más de 50 \%.
+
+\subsection{Modelos y entrenamiento}
+Se compararon seis modelos de una etapa, YOLO26, YOLO11 y YOLOv8 en tamaños nano (n) y small (s) a 640 px, que segmentan las cuatro clases a la vez. La séptima configuración es una cadena de dos etapas: la etapa A (YOLO26n-seg, 640 px) segmenta el fruto; la imagen se recorta a su caja con un margen del 3 \% y los píxeles fuera de la máscara se pintan de gris; la etapa B (YOLO26s-seg, 1024 px) segmenta las tres lesiones sobre ese recorte, y sus máscaras se devuelven a las coordenadas originales.
+
+Todos los modelos partieron de pesos preentrenados en COCO~\cite{coco} (Ultralytics 8.4.193) y compartieron la configuración: hasta 150 épocas con parada temprana (paciencia 40), tasa de aprendizaje coseno, lote de 8 (4 a 1024 px), rotación $\pm$180$^{\circ}$, volteos, escala $\pm$30 \%, variación de tono, saturación y brillo, mosaico (desactivado en las últimas 15 épocas) y \textit{copy-paste} 0,1. Se guardó el punto de mayor aptitud en validación. El hardware fue una NVIDIA RTX 3060 de 12 GB.
+
+\subsection{Métricas y estadística}
+Las instancias se evaluaron con la precisión media de máscaras estilo COCO~\cite{coco} (mAP50 y mAP50-95), por clase y como promedio de las tres lesiones; precisión y sensibilidad se calcularon con confianza 0,25 e IoU 0,5, el umbral de despliegue. Los píxeles se evaluaron con IoU y Dice por clase y con una matriz de confusión de cinco clases (fondo, tejido sano y las tres lesiones). La severidad se evaluó con el error absoluto medio (MAE, en puntos porcentuales, pp), el coeficiente de concordancia de Lin (CCC)~\cite{lin1989}, el análisis de Bland--Altman~\cite{bland} y el $\kappa$ de Cohen con ponderación cuadrática ($\kappa$w) sobre los cinco grados~\cite{cohen}. Los intervalos de confianza al 95 \% son percentiles de 500 remuestreos \textit{bootstrap} por imagen, y los dos mejores modelos se compararon con un \textit{bootstrap} pareado de 2000 remuestreos~\cite{efron}. La latencia se midió sobre el modelo exportado a ONNX, en CPU con ONNX Runtime 1.32 y 4 hilos.
+
+\subsection{Aplicación móvil}
+GulupaScan tiene dos versiones nativas que comparten modelos, umbrales y cálculo de severidad: Android (Kotlin, Jetpack Compose, CameraX y ONNX Runtime 1.20 en CPU con 4 hilos; Android 8.0 o superior) e iOS (Swift, SwiftUI y ONNX Runtime; iOS 16 o superior). El análisis encadena dos modelos ONNX. El modelo A (YOLO26n-seg a 480 px, int8, 3,1 MB), heredado de la versión 0.3.0, localiza el fruto; la aplicación lo recorta con un margen del 10 \% y pinta de gris (114, 114, 114) lo que queda fuera de su máscara, el mismo fondo con el que se entrenó el modelo B. El modelo B es el elegido en este trabajo y segmenta el fruto y las tres lesiones sobre el recorte. Si el modelo A no encuentra el fruto, el modelo B analiza la foto completa y el resultado se acepta solo si detecta el fruto con confianza $\geq$ 0,5. La severidad se calcula con (1); un fruto con severidad menor que 0,5 \% se informa como sano, y la categoría comercial sigue la severidad total: Categoría I ($<$ 10 \%), Categoría II (10--30 \%) y descarte ($\geq$ 30 \%).
+
+El modelo B se exportó a ONNX (opset 17) en fp32 con la supresión de no máximos (NMS) dentro del grafo (confianza mínima 0,001, IoU 0,7); la aplicación filtra luego a 0,25. También se evaluó la cuantización dinámica a int8~\cite{jacob}. La exactitud de la cadena completa se midió con una réplica en Python del analizador de la aplicación (mismo recorte, relleno y umbrales) sobre las 109 fotos de prueba. Los tiempos se midieron con una prueba instrumentada de Android que recorre esas fotos con la clase de análisis de la aplicación, en un emulador de Pixel~8 (Android 17, x86\_64, 8 GB de RAM) sobre un Intel Core i9-11900, a tres resoluciones de entrada. Por último, cinco fotos completas, con fondo, se analizaron en ese emulador y en el simulador de iPhone 18 Pro (iOS 27.2) de un MacBook Air.
+
+\subsection{Ajuste de hiperparámetros y variación entre semillas}
+Los hiperparámetros de YOLO26n-seg se ajustaron con la búsqueda evolutiva de Ultralytics solo sobre la partición de validación: 30 variantes de 30 épocas, 19 hiperparámetros de optimización, pérdida y aumento de datos, y aptitud igual a la suma de los mAP50-95 de cajas y de máscaras. La mejor variante se reentrenó 150 épocas. El modelo sin ajustar (E1) y el ajustado (T2) se entrenaron con tres semillas cada uno para separar el efecto del ajuste del azar del entrenamiento.
+
+
+\section{Resultados}
+\subsection{Conjunto anotado}
+El conjunto está dominado por tejido sano (Fig. 1). Los 886 frutos suman 440~033~209 píxeles, de los cuales el 82,3 \% es tejido sano, el 9,7 \% antracnosis, el 6,9 \% mancha de aceite y el 1,1 \% roña. La roña es la lesión más numerosa (796 instancias) pero la más pequeña, con una mediana de 0,48 \% del fruto; la antracnosis es la menos numerosa (474) pero la más extensa. Hay 218 frutos sin daño y 63 con daños combinados. La validación tiene solo 13 lesiones de antracnosis, lo que vuelve inestable elegir el mejor punto de entrenamiento para esa clase.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{Figura1_dataset.png}
+\caption{Conjunto anotado. (a) Instancias por clase y partición. (b) Frutos según el daño anotado. (c) Píxeles anotados por clase y partición (escala logarítmica). (d) Composición del área total de fruto. (e) Tamaño de cada lesión en \% del fruto (punto: mediana; barra: rango intercuartílico). (f) Severidad por fruto afectado, total y por clase.}
+\label{fig:1}
+\end{figure*}
+
+\subsection{Comparación de los siete modelos}
+Las siete configuraciones quedaron en un rango estrecho de mAP50-95 de lesiones (0,280--0,312), con intervalos de confianza solapados (Tabla I, Fig. 3). YOLO26n obtuvo el valor más alto con el segundo modelo más pequeño. Los modelos small no superaron a los nano en ninguna familia: con 690 imágenes de entrenamiento, la capacidad adicional no se tradujo en precisión. Todos separan el fruto del fondo casi perfectamente (IoU de píxel del fruto 0,993--0,996). La Fig. 2 muestra la cadena completa con el modelo elegido sobre imágenes de prueba.
+
+\begin{table*}[!t]
+\caption{Comparación de los siete modelos en la partición de prueba (109 imágenes)}
+\label{tab:1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccccccc}
+\hline
+\textbf{Modelo} & \textbf{Parám. (M)} & \textbf{GFLOPs} & \textbf{mAP50-95 lesiones} & \textbf{mIoU lesiones} & \textbf{IoU fruto} & \textbf{MAE sev. (pp)} & \textbf{CCC sev.} & \textbf{$\kappa$w} & \textbf{CPU (ms)} & \textbf{ONNX (MB)} \\
+\hline
+\textbf{YOLO26n-seg} & 3,08 & 10,4 & \textbf{0,312} & \textbf{0,581} & 0,994 & 5,27 & 0,884 & 0,860 & \textbf{60} & \textbf{10,6} \\
+YOLO26s-seg & 11,44 & 37,3 & 0,308 & 0,457 & 0,993 & 5,50 & 0,849 & 0,797 & 196 & 39,8 \\
+Dos etapas & 14,52 & 107,0 & 0,308 & 0,511 & \textbf{0,996} & \textbf{4,65} & \textbf{0,898} & \textbf{0,880} & 614 & 50,7 \\
+YOLOv8s-seg & 11,79 & 40,2 & 0,304 & 0,511 & 0,996 & 5,79 & 0,856 & 0,877 & 217 & 45,2 \\
+YOLOv8n-seg & 3,39 & 12,0 & 0,299 & 0,462 & 0,995 & 6,26 & 0,849 & 0,829 & 73 & 13,2 \\
+YOLO11s-seg & 10,08 & 33,2 & 0,295 & 0,509 & 0,996 & 5,74 & 0,858 & 0,784 & 191 & 38,7 \\
+YOLO11n-seg & 2,86 & 9,9 & 0,280 & 0,478 & 0,994 & 5,43 & 0,856 & 0,791 & 68 & 11,1 \\
+\hline
+\end{tabular}
+\par\vspace{2pt}{\scriptsize Negrita: mejor valor de cada columna. Dos etapas: YOLO26n (fruto, 640 px) $\rightarrow$ YOLO26s (lesiones, 1024 px). Latencia por imagen con ONNX Runtime en CPU, 4 hilos.}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figura3_cadena_segmentacion_severidad.png}
+\caption{Cadena de segmentación y severidad con YOLO26n-seg en imágenes de prueba: (1) imagen; (2) máscara del fruto; (3) recorte sin fondo; (4) instancias de lesión; (5) tejido sano frente a dañado; (6) severidad estimada frente a anotada, por daño.}
+\label{fig:2}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figura4_precision_vs_eficiencia.png}
+\caption{Precisión frente a costo. (a) mAP50-95 de lesiones y (b) CCC de severidad frente a la latencia ONNX en CPU (escala logarítmica). Barras: IC 95 \% por \textit{bootstrap}. Color: familia; círculo: nano; cuadrado: small o dos etapas.}
+\label{fig:3}
+\end{figure}
+
+\subsection{Desempeño por clase}
+La dificultad está en la clase, no en la arquitectura: los siete modelos ordenan las clases igual (Tabla II). La roña, con lesiones pequeñas, de borde nítido y color contrastante, alcanza un Dice de píxel de 0,88. La antracnosis y la mancha de aceite son lesiones grandes y amorfas cuyo borde es difícil de fijar, y se mezclan: el 25,1 \% de los píxeles de mancha de aceite se asigna a antracnosis y el 12,9 \% a tejido sano, y el 26,4 \% de los de antracnosis se asigna a tejido sano. Las lesiones menores al 1 \% del fruto casi no se recuperan en esas dos clases.
+
+\begin{table}[!t]
+\caption{Métricas por clase de YOLO26n-seg en prueba}
+\label{tab:2}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\hline
+\textbf{Clase} & \textbf{AP50} & \textbf{AP50-95} & \textbf{Prec.} & \textbf{Sens.} & \textbf{IoU píxel} & \textbf{Dice píxel} \\
+\hline
+Fruto & 0,980 & 0,980 & 1,000 & 0,982 & 0,993 & 0,997 \\
+Roña & 0,744 & 0,541 & 0,784 & 0,630 & 0,779 & 0,876 \\
+Mancha de aceite & 0,248 & 0,196 & 0,647 & 0,234 & 0,620 & 0,765 \\
+Antracnosis & 0,219 & 0,198 & 0,400 & 0,238 & 0,343 & 0,511 \\
+\hline
+\end{tabular}
+\par\vspace{2pt}{\scriptsize Precisión y sensibilidad con confianza 0,25 e IoU 0,5.}
+\end{table}
+
+\subsection{Concordancia de la severidad}
+La severidad total se estima mejor que el tipo de lesión, porque un píxel dañado mal clasificado sigue contando como dañado (Fig. 4). YOLO26n concuerda con la anotación con CCC 0,884 [IC 95 \%: 0,80--0,94], sesgo +0,4 pp y límites de acuerdo de $\pm$22,9 pp, y ubica el 80,7 \% de los frutos en el grado correcto; la cadena de dos etapas, con CCC 0,898 [0,78--0,96], sesgo +1,5 pp, $\pm$21,3 pp y 81,7 \%. Los errores grandes se concentran en pocos frutos con lesiones extensas y difusas, donde el modelo omite o sobredimensiona una mancha.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figura6_severidad_concordancia.png}
+\caption{Concordancia de la severidad. (a, b) Severidad estimada frente a anotada (línea discontinua: identidad; color: daño anotado). (c, d) Bland--Altman: diferencia frente a media, con sesgo y límites de acuerdo al 95 \%.}
+\label{fig:4}
+\end{figure}
+
+Ninguna diferencia entre YOLO26n y la cadena de dos etapas fue estadísticamente significativa (Tabla III). La cadena mejora la roña pequeña gracias a la mayor resolución relativa (la sensibilidad para lesiones menores al 0,05 \% del fruto sube de 0,29 a 0,43), pero confunde más mancha de aceite con antracnosis (43 \% de los píxeles, frente a 25 \%). En el diagnóstico del fruto por daño dominante, YOLO26n acertó el 83,5 \% y la cadena el 78,0 \%. Como YOLO26n es además 10 veces más rápido en CPU y 5 veces más liviano, fue el elegido para la aplicación.
+
+\begin{table}[!t]
+\caption{Prueba pareada por bootstrap entre YOLO26n y la cadena de dos etapas}
+\label{tab:3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Métrica} & \textbf{YOLO26n} & \textbf{Dos etapas} & \textbf{Diferencia [IC 95 \%]} & \textbf{p} \\
+\hline
+mAP50-95 lesiones & 0,312 & 0,308 & +0,004 [$-$0,022; +0,028] & 0,74 \\
+mAP50 lesiones & 0,404 & 0,390 & +0,014 [$-$0,015; +0,045] & 0,33 \\
+mIoU lesiones & 0,581 & 0,511 & +0,070 [$-$0,010; +0,144] & 0,08 \\
+MAE severidad (pp) & 5,27 & 4,65 & +0,62 [$-$0,56; +1,89] & 0,32 \\
+CCC severidad & 0,884 & 0,898 & $-$0,014 [$-$0,074; +0,047] & 0,60 \\
+\hline
+\end{tabular}
+\par\vspace{2pt}{\scriptsize 2000 remuestreos de las 109 imágenes de prueba; diferencia = YOLO26n $-$ dos etapas.}
+\end{table}
+
+\subsection{Exportación y exactitud dentro de la aplicación}
+La exportación importa. YOLO26 ofrece una cabeza \guillemotleft{}uno a uno\guillemotright{}, que no necesita NMS y fue la que usó la versión 0.3.0 de la aplicación, y una cabeza \guillemotleft{}uno a muchos\guillemotright{}, que requiere NMS y fue la usada al entrenar y evaluar. Exportada con la cabeza uno a uno, la severidad baja a CCC 0,810; con la NMS dentro del grafo (fp32, 10,7 MB) llega a CCC 0,885 y difiere del modelo PyTorch en 0,36 pp por foto. La cuantización dinámica a int8 reduce el archivo a 3,2 MB, pero triplica esa diferencia (1,26 pp) y en la CPU x86 resultó más lenta (198 ms frente a 131 ms), así que la aplicación usa fp32.
+
+En la cadena completa de la aplicación, con el localizador del fruto y el recorte sobre gris, la severidad concuerda con la anotada con CCC 0,892, frente a 0,143 de la versión anterior (Tabla IV). La cadena no pierde exactitud frente al modelo evaluado solo, porque el recorte y el fondo gris reproducen las condiciones de entrenamiento; el modelo anterior fallaba porque se entrenó con máscaras automáticas y con otro gris de fondo (128). En las fotos de prueba, ya recortadas, el modelo A no encontró el fruto en 28 de 109 casos, y la ruta alternativa los recuperó.
+
+\begin{table}[!t]
+\caption{Exactitud de la cadena de la aplicación en prueba (109 fotos)}
+\label{tab:4}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\hline
+\textbf{Cadena} & \textbf{mAP50-95 lesiones} & \textbf{MAE (pp)} & \textbf{CCC} & \textbf{$\kappa$w} & \textbf{Grado correcto} \\
+\hline
+App 0.3.0 & 0,044 & 16,32 & 0,143 & 0,100 & 36,7 \% \\
+\textbf{App 0.4.0} & \textbf{0,319} & \textbf{5,15} & \textbf{0,892} & \textbf{0,863} & 79,8 \% \\
+YOLO26n solo & 0,312 & 5,27 & 0,884 & 0,860 & \textbf{80,7 \%} \\
+\hline
+\end{tabular}
+\par\vspace{2pt}{\scriptsize App 0.4.0: modelo A + YOLO26n-seg + ruta alternativa; IC 95 \% del CCC: 0,82--0,94.}
+\end{table}
+
+\subsection{Tiempos en emuladores de Android e iOS}
+En el emulador de Pixel~8 la aplicación analiza una foto de prueba en 285--318 ms (mediana), según la resolución elegida, y usa unos 400 MB de memoria (Tabla V). El modelo B ocupa cerca de la mitad del tiempo; la resolución apenas cambia el total, porque los modelos reciben siempre 480 y 640 px. La severidad calculada en Kotlin concuerda con la anotada igual que la réplica en Python (CCC 0,887).
+
+\begin{table}[!t]
+\caption{La aplicación en el emulador de Pixel 8 (109 fotos de prueba)}
+\label{tab:5}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\hline
+\textbf{Resolución} & \textbf{Total, mediana (P25--P75), ms} & \textbf{Modelo A (ms)} & \textbf{Modelo B (ms)} & \textbf{Memoria máx. (MB)} & \textbf{CCC} \\
+\hline
+Baja (640 px) & 285 (261--383) & 78 & 158 & 395 & 0,889 \\
+Media (1024 px) & 314 (294--379) & 97 & 146 & 407 & 0,887 \\
+Alta (2048 px) & 318 (271--400) & 93 & 142 & 401 & 0,884 \\
+\hline
+\end{tabular}
+\par\vspace{2pt}{\scriptsize La primera resolución medida paga además la carga inicial de ONNX Runtime.}
+\end{table}
+
+Las dos versiones de la aplicación (Fig. 5) se probaron con cinco fotos completas, con fondo, una por tipo de caso (Fig. 6). Android e iOS difieren en 0,3 pp como máximo, porque usan el mismo archivo ONNX; la diferencia se atribuye a cómo cada sistema decodifica y reduce la foto. En las fotos de antracnosis, mancha de aceite y daño combinado la aplicación queda entre 1 y 4 pp por debajo de la anotación (26,6, 24,0 y 26,1 \%) y asigna la categoría correcta; el fruto sano queda en 0 \%. En la foto de roña ninguna versión detecta la lesión, de unos pocos milímetros (2,9 \%), y en la combinada ambas asignan toda el área a mancha de aceite: son los límites descritos arriba. En el emulador de Android cada foto completa tarda 280--353 ms; en el simulador de iOS los dos modelos suman 475--669 ms.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{Figura10_pantallas_android_ios.png}
+\caption{Pantallas de GulupaScan 0.4.0 con la foto de mancha de aceite. Arriba, Android (emulador de Pixel 8); abajo, iOS (simulador de iPhone). (a) Captura con selector de resolución. (b) Lesiones segmentadas y porcentaje de área. (c) Categoría comercial y consejo. (d) Detalles técnicos. (e) Métricas de evaluación que ve el usuario. (f) Historial guardado en el teléfono.}
+\label{fig:5}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Figura11_android_ios.png}
+\caption{Cinco fotos completas en Android (emulador de Pixel 8) e iOS (simulador de iPhone), con el mismo modelo ONNX. (a) Severidad total (anillo: anotada; puntos: cada plataforma). (b) Tiempo por foto con los modelos ya cargados: modelo A (sólido), modelo B (rayado) y, solo en Android, el resto del proceso (gris).}
+\label{fig:6}
+\end{figure}
+
+\subsection{Ajuste de hiperparámetros}
+El ajuste no mejoró el modelo (Tabla VI). En las corridas cortas la aptitud subió de 0,801 a 0,924, pero, reentrenada 150 épocas, la mejor variante (T2) quedó por debajo del modelo sin ajustar (E1) en todas las métricas, con una brecha clara en $\kappa$w y en validación. Dos causas probables: la aptitud se midió a las 30 épocas, cuando rinde más lo que acelera el aprendizaje (la variante usa menos aumentos) que lo que generaliza, y la validación tiene solo 84 imágenes, así que elegir entre 30 variantes sobre ella tiende a ajustarse a su ruido. La aplicación usa E1 con semilla 0, que es además la mejor de sus tres semillas; con otra semilla lo esperable es un CCC de 0,87 $\pm$ 0,02.
+
+\begin{table}[!t]
+\caption{Modelo sin ajustar (E1) frente al ajustado (T2): media $\pm$ desviación estándar de tres semillas}
+\label{tab:6}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\hline
+\textbf{Métrica} & \textbf{E1} & \textbf{T2} \\
+\hline
+mAP50-95 de máscaras (validación) & 0,491 $\pm$ 0,009 & 0,475 $\pm$ 0,003 \\
+mAP50-95 lesiones & 0,312 $\pm$ 0,010 & 0,291 $\pm$ 0,023 \\
+mIoU lesiones & 0,507 $\pm$ 0,065 & 0,474 $\pm$ 0,051 \\
+MAE severidad (pp) & 5,47 $\pm$ 0,21 & 6,17 $\pm$ 0,69 \\
+CCC severidad & 0,867 $\pm$ 0,015 & 0,825 $\pm$ 0,042 \\
+$\kappa$w de grados & 0,863 $\pm$ 0,010 & 0,789 $\pm$ 0,020 \\
+\hline
+\end{tabular}
+\par\vspace{2pt}{\scriptsize Partición de prueba, salvo la primera fila.}
+\end{table}
+
+
+\section{Discusión}
+\textbf{La severidad es más robusta que el diagnóstico.} Un CCC de 0,88 coexiste con un AP50 de 0,2 en antracnosis y mancha de aceite, y las dos cosas son compatibles: el AP exige que cada instancia coincida en clase y forma, mientras que la severidad solo suma píxeles dañados. Para informar el porcentaje de fruto afectado y la categoría comercial el modelo ya es útil; para un diagnóstico diferencial entre esas dos enfermedades, todavía no. Su confusión tiene razón visual: en estados avanzados ambas son manchas oscuras, hundidas y de borde difuso, aparecen juntas en el mismo fruto y sus límites son subjetivos, porque la misma mancha puede anotarse como un polígono grande o como varios pequeños.
+
+\textbf{Más capacidad no ayudó.} Ni los modelos small, ni la cadena de dos etapas, ni el ajuste de hiperparámetros superaron de forma significativa a YOLO26n. El límite parece estar en los datos y en la ambigüedad de la anotación, no en la arquitectura; la única ventaja clara de la cadena, la roña incipiente, se paga con un costo 10 veces mayor en el teléfono.
+
+\textbf{Limitaciones.} La prueba tiene 109 imágenes y 42 lesiones de antracnosis, así que diferencias menores a unos 0,03 en mAP50-95 no son detectables; entre semillas, el mAP50-95 de lesiones varió $\pm$0,010, del orden de las diferencias entre familias. Todas las imágenes vienen de la misma campaña y del mismo flujo de recorte con fondo gris: falta una validación externa con fotos de campo y una segunda anotación independiente para conocer el acuerdo entre anotadores. La evaluación en dispositivos se hizo en emuladores: la exactitud es la que tendría un teléfono, porque el modelo y el cálculo no cambian, pero los tiempos corresponden a la CPU del computador anfitrión. Por último, el localizador del fruto de la aplicación se heredó de la versión anterior y no se reentrenó.
+
+
+\section{Conclusiones}
+YOLO26n-seg estima la severidad de daños epidérmicos en gulupa con alta concordancia con la anotación (CCC 0,884, MAE 5,3 pp, $\kappa$w 0,86), corre en 60 ms en CPU y ocupa 10,6 MB. Dentro de la aplicación GulupaScan, exportado a ONNX con la NMS en el grafo, conserva esa exactitud (CCC 0,892) y analiza una foto en unos 0,3 s en un emulador de Android, con resultados iguales en iOS. La separación fruto/fondo está resuelta y la roña se segmenta bien; la antracnosis y la mancha de aceite siguen siendo el límite. Las mejoras siguientes deben venir de los datos: más ejemplos de antracnosis, una revisión fitopatológica de los frutos con ambos daños, un criterio común para anotar lesiones extensas y una validación con fotos de campo.
+
+
+\begin{thebibliography}{20}
+\bibitem{bock2010}
+C. H. Bock, G. H. Poole, P. E. Parker y T. R. Gottwald, ``Plant disease severity estimated visually, by digital photography and image analysis, and by hyperspectral imaging,'' \textit{Crit. Rev. Plant Sci.}, vol. 29, no. 2, pp. 59--107, 2010.
+
+\bibitem{bock2020}
+C. H. Bock, J. G. A. Barbedo, E. M. Del Ponte, D. Bohnenkamp y A.-K. Mahlein, ``From visual estimates to fully automated sensor-based measurements of plant disease severity: Status and challenges for improving accuracy,'' \textit{Phytopathol. Res.}, vol. 2, 2020, Art. no. 9.
+
+\bibitem{mohanty}
+S. P. Mohanty, D. P. Hughes y M. Salathé, ``Using deep learning for image-based plant disease detection,'' \textit{Front. Plant Sci.}, vol. 7, 2016, Art. no. 1419.
+
+\bibitem{kamilaris}
+A. Kamilaris y F. X. Prenafeta-Boldú, ``Deep learning in agriculture: A survey,'' \textit{Comput. Electron. Agric.}, vol. 147, pp. 70--90, 2018.
+
+\bibitem{barbedo}
+J. G. A. Barbedo, ``Factors influencing the use of deep learning for plant disease recognition,'' \textit{Biosyst. Eng.}, vol. 172, pp. 84--91, 2018.
+
+\bibitem{he}
+K. He, G. Gkioxari, P. Dollár y R. Girshick, ``Mask R-CNN,'' en \textit{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2017, pp. 2961--2969.
+
+\bibitem{bolya}
+D. Bolya, C. Zhou, F. Xiao y Y. J. Lee, ``YOLACT: Real-time instance segmentation,'' en \textit{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2019, pp. 9157--9166.
+
+\bibitem{redmon}
+J. Redmon, S. Divvala, R. Girshick y A. Farhadi, ``You only look once: Unified, real-time object detection,'' en \textit{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp. 779--788.
+
+\bibitem{yolov8}
+G. Jocher, A. Chaurasia y J. Qiu, ``Ultralytics YOLOv8,'' 2023. [En línea]. Disponible: \protect\url{https://github.com/ultralytics/ultralytics}
+
+\bibitem{yolo11}
+G. Jocher y J. Qiu, ``Ultralytics YOLO11,'' 2024. [En línea]. Disponible: \protect\url{https://github.com/ultralytics/ultralytics}
+
+\bibitem{yolo26}
+Ultralytics, ``Ultralytics YOLO26,'' 2025. [En línea]. Disponible: \protect\url{https://docs.ultralytics.com/models/yolo26/}
+
+\bibitem{onnx}
+ONNX Runtime developers, ``ONNX Runtime,'' 2021. [En línea]. Disponible: \protect\url{https://onnxruntime.ai}
+
+\bibitem{kapoor}
+S. Kapoor y A. Narayanan, ``Leakage and the reproducibility crisis in machine-learning-based science,'' \textit{Patterns}, vol. 4, no. 9, 2023, Art. no. 100804.
+
+\bibitem{zauner}
+C. Zauner, ``Implementation and benchmarking of perceptual image hash functions,'' tesis de maestría, Upper Austria Univ. Appl. Sci., Hagenberg, Austria, 2010.
+
+\bibitem{coco}
+T.-Y. Lin \textit{et al.}, ``Microsoft COCO: Common objects in context,'' en \textit{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2014, pp. 740--755.
+
+\bibitem{lin1989}
+L. I.-K. Lin, ``A concordance correlation coefficient to evaluate reproducibility,'' \textit{Biometrics}, vol. 45, no. 1, pp. 255--268, 1989.
+
+\bibitem{bland}
+J. M. Bland y D. G. Altman, ``Statistical methods for assessing agreement between two methods of clinical measurement,'' \textit{Lancet}, vol. 327, no. 8476, pp. 307--310, 1986.
+
+\bibitem{cohen}
+J. Cohen, ``Weighted kappa: Nominal scale agreement with provision for scaled disagreement or partial credit,'' \textit{Psychol. Bull.}, vol. 70, no. 4, pp. 213--220, 1968.
+
+\bibitem{efron}
+B. Efron y R. J. Tibshirani, \textit{An Introduction to the Bootstrap}. Nueva York, NY, EE. UU.: Chapman \& Hall, 1993.
+
+\bibitem{jacob}
+B. Jacob \textit{et al.}, ``Quantization and training of neural networks for efficient integer-arithmetic-only inference,'' en \textit{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018, pp. 2704--2713.
+
+\end{thebibliography}
+
+\end{document}

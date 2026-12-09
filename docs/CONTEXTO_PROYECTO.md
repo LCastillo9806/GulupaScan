@@ -111,7 +111,7 @@ Si más adelante se quiere medir en un iPhone real: conectarlo por cable, elegir
 
 ## 9. Pendientes generales
 
-- Versión del artículo en formato IEEE (LaTeX).
+- Artículo IEEE (en español, para *IEEE Transactions on AgriFood Electronics*): hecho en `docs/articulo/` (Word, PDF y LaTeX, generados por `construir_articulo.py`). Falta comprobar las referencias y compilar el LaTeX (no hay LaTeX en el PC de entrenamiento; usar Overleaf).
 - Validación con fotos de campo tomadas por usuarios (fondo real, otra iluminación).
 - Reentrenar el modelo A (localizador del fruto), heredado de la 0.3.0: falla en el 26 % de las fotos de prueba recortadas.
 - Más ejemplos de antracnosis y un criterio común de anotación para lesiones extensas.

@@ -3,7 +3,7 @@ import matplotlib as mpl
 
 uso: python 05_fig_resultados.py <mejor> <segundo>
 """
-import os, sys, glob, json, pickle
+import os, re, sys, glob, json, pickle
 import numpy as np, pandas as pd, cv2
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
@@ -17,7 +17,10 @@ def cargar():
     filas, evs = [], {}
     efi = json.load(open(os.path.join(RES, 'eficiencia.json'))) if os.path.exists(os.path.join(RES, 'eficiencia.json')) else {}
     for f in sorted(glob.glob(os.path.join(RES, 'eval_*_test.json'))):
-        n = os.path.basename(f)[5:-10]; e = json.load(open(f)); evs[n] = e
+        n = os.path.basename(f)[5:-10]
+        if not re.match(r'^(E1_[a-z0-9]+_\d+|E2_.*)$', n):  # solo los 7 modelos comparados (sin app, semillas ni tuning)
+            continue
+        e = json.load(open(f)); evs[n] = e
         g = e['global']; d = dict(modelo=n, etiqueta=etiqueta(n), familia=familia(n))
         d.update({k: g[k] for k in g})
         for c in NAMES:
