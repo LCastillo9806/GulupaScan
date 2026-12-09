@@ -110,9 +110,9 @@
     <string name="class_moderate">Moderate damage fruit (Class II)</string>
     <string name="class_severe">Severe damage fruit (Discard / Processing)</string>
     <string name="advice_healthy">Meets export visual standards. Maintain regular field scouting and monitoring.</string>
-    <string name="advice_light">Light damage (&lt; 5%). Suitable for fresh domestic market or Grade I export. Monitor the block.</string>
-    <string name="advice_moderate">Moderate damage (5–20%). Evaluate for industrial processing or local consumption. Apply preventive management.</string>
-    <string name="advice_severe">Severe damage (&gt; 20%). Discard for fresh export. Isolate affected lots and seek agronomic intervention.</string>
+    <string name="advice_light">Light damage (&lt; 10%). Suitable for fresh domestic market or Grade I export. Monitor the block.</string>
+    <string name="advice_moderate">Moderate damage (10–30%). Evaluate for industrial processing or local consumption. Apply preventive management.</string>
+    <string name="advice_severe">Severe damage (≥ 30%). Discard for fresh export. Isolate affected lots and seek agronomic intervention.</string>
     <string name="share_header">Phytosanitary Inspection Report · GulupaScan</string>
     <string name="tech_title">Technical details &amp; Metrics</string>
     <string name="tech_original">Original image</string>
@@ -135,7 +135,7 @@
     <string name="tech_time_total">Total computation time</string>
     <string name="tech_fps">Processing throughput (FPS)</string>
     <string name="tech_input_size">Input resolutions</string>
-    <string name="tech_model_size">Model weights (int8)</string>
+    <string name="tech_model_size">Model weights</string>
     <string name="tech_total">Total epidermal severity</string>
     <string name="hist_title">My previous reports</string>
     <string name="hist_empty">You have no saved reports yet. Analyze a fruit and tap “Save result”.</string>
@@ -169,7 +169,7 @@
     <string name="set_role">Role / occupation</string>
     <string name="set_analysis">Analysis engine</string>
     <string name="set_offline_mode">On-Device Local Inference (Offline)</string>
-    <string name="set_offline_desc">Runs quantized int8 ONNX models directly on your device without internet connection or mobile data.</string>
+    <string name="set_offline_desc">Runs the ONNX models directly on your device without internet connection or mobile data.</string>
     <string name="set_server">Optional remote server (URL)</string>
     <string name="set_server_reset">Restore default server</string>
     <string name="set_demo">Demo mode</string>
@@ -359,7 +359,7 @@
     <string name="pdf_conf_fruit">Fruit localization confidence:</string>
     <string name="pdf_conf_damage">Damage detection confidence:</string>
     <string name="pdf_model_size">Model size in app:</string>
-    <string name="pdf_model_size_value">Fruit: 3.2 MB | Lesions: 3.3 MB</string>
+    <string name="pdf_model_size_value">Fruit: %1$s MB int8 | Lesions: %2$s MB %3$s</string>
     <string name="pdf_breakdown">QUANTIFIED BREAKDOWN BY LESION TYPE</string>
     <string name="pdf_col_damage">Pathogen / Damage</string>
     <string name="pdf_col_agent">Causal agent</string>
@@ -372,9 +372,9 @@
     <string name="pdf_healthy_tissue">Healthy tissue</string>
     <string name="pdf_advice_t">AGRONOMIC RECOMMENDATIONS AND FIELD MANAGEMENT</string>
     <string name="pdf_advice_healthy">Block in excellent phytosanitary condition. Keep up sucker removal, aeration pruning and weekly monitoring to maintain the export rating.</string>
-    <string name="pdf_advice_light" formatted="false">Early damage spots identified (&lt; 5%). Carry out selective sanitary pruning of affected leaves and tendrils. Apply preventive copper-based disinfectants or biofungicides.</string>
-    <string name="pdf_advice_moderate" formatted="false">Moderate severity (5-20%). Sorting for the domestic market or processed pulp is suggested. Assess relative humidity and apply a rotation of fungicides with curative action.</string>
-    <string name="pdf_advice_severe" formatted="false">Fruit with severe damage (&gt; 20%). Phytosanitary discard for export. Remove diseased fruit from the plantation to avoid spreading inoculum and consult an agronomist immediately.</string>
+    <string name="pdf_advice_light" formatted="false">Early damage spots identified (&lt; 10%). Carry out selective sanitary pruning of affected leaves and tendrils. Apply preventive copper-based disinfectants or biofungicides.</string>
+    <string name="pdf_advice_moderate" formatted="false">Moderate severity (10–30%). Sorting for the domestic market or processed pulp is suggested. Assess relative humidity and apply a rotation of fungicides with curative action.</string>
+    <string name="pdf_advice_severe" formatted="false">Fruit with severe damage (≥ 30%). Phytosanitary discard for export. Remove diseased fruit from the plantation to avoid spreading inoculum and consult an agronomist immediately.</string>
     <string name="pdf_footer">Universidad Nacional de Colombia · Faculty of Agricultural Sciences · GulupaScan edge inference</string>
     <string name="pdf_page">Page 1 of 1 · Export report</string>
 </resources>

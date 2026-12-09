@@ -326,10 +326,12 @@ enum Severity {
     }
 
     static func classify(_ analysis: Analysis) -> Classification {
+        // Mismos umbrales que Severity.classify en Android
+        if analysis.isHealthy || analysis.harmfulDamages.isEmpty { return .HEALTHY }
         let total = analysis.totalDamagePct
-        if analysis.isHealthy || total < 1.0 { return .HEALTHY }
-        if total < 5.0 { return .LIGHT }
-        if total < 15.0 { return .MODERATE }
+        if total < 2.0 { return analysis.diseaseName != nil ? .LIGHT : .HEALTHY }
+        if total < 10.0 { return .LIGHT }
+        if total < 30.0 { return .MODERATE }
         return .SEVERE
     }
 

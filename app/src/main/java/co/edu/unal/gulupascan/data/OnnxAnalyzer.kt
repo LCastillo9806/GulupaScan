@@ -171,7 +171,7 @@ class ModeloSegmentacion(context: Context, archivo: String, private val lado: In
 }
 
 /**
- * Analizador con modelos ONNX int8 ejecutados localmente en el dispositivo (sin internet).
+ * Analizador con modelos ONNX (fruto int8, lesiones fp32) ejecutados localmente en el dispositivo (sin internet).
  */
 class OnnxLocalAnalyzer(
     private val context: Context,

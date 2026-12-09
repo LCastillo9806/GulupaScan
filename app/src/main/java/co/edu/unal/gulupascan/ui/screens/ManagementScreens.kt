@@ -447,8 +447,8 @@ fun SettingsScreen(
                             if (isEn) "• Stage B (Lesions): gulupa_lesiones.onnx (640×640 × 5 passes = 1280×1280 effective)"
                             else "• Etapa B (Lesiones): gulupa_lesiones.onnx (640×640 × 5 vistas = 1280×1280 efectivo)"
                         } else {
-                            if (isEn) "• Stage B (Lesions on cropped fruit): gulupa_lesiones.onnx (Tensor 640×640 INT8 · IoU 90.2%)"
-                            else "• Etapa B (Lesiones sobre fruto recortado): gulupa_lesiones.onnx (Tensor 640×640 INT8 · IoU 90.2%)"
+                            if (isEn) "• Stage B (Lesions on cropped fruit): gulupa_lesiones.onnx (Tensor 640×640 FP32 · YOLO26n-seg v2)"
+                            else "• Etapa B (Lesiones sobre fruto recortado): gulupa_lesiones.onnx (Tensor 640×640 FP32 · YOLO26n-seg v2)"
                         },
                         style = MaterialTheme.typography.bodySmall,
                     )

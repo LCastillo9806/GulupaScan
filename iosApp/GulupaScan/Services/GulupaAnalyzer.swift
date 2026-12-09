@@ -980,16 +980,16 @@ enum PdfReportGenerator {
                     : "Lote en excelente estado fitosanitario. Mantener las labores de deschuponado, podas de aireación y monitoreo continuo semanal para sostener la calificación de exportación."
             case .LIGHT:
                 advice = lang == .english
-                    ? "Incipient damage foci identified (< 5%). Perform selective sanitary pruning of affected leaves and tendrils. Apply preventive copper-based disinfectants or biofungicides."
-                    : "Se identifican focos incipientes de daño (< 5%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas."
+                    ? "Incipient damage foci identified (< 10%). Perform selective sanitary pruning of affected leaves and tendrils. Apply preventive copper-based disinfectants or biofungicides."
+                    : "Se identifican focos incipientes de daño (< 10%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas."
             case .MODERATE:
                 advice = lang == .english
-                    ? "Moderate severity (5-20%). Sorting for domestic market or processed pulp is suggested. Evaluate relative humidity conditions and apply curative fungicide rotation."
-                    : "Severidad moderada (5-20%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa."
+                    ? "Moderate severity (10–30%). Sorting for domestic market or processed pulp is suggested. Evaluate relative humidity conditions and apply curative fungicide rotation."
+                    : "Severidad moderada (10–30%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa."
             case .SEVERE:
                 advice = lang == .english
-                    ? "Fruit with severe damage (> 20%). Phytosanitary discard for export. Remove diseased fruits from the plantation to prevent inoculum spread and consult an agronomist immediately."
-                    : "Fruto con daño severo (> 20%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo."
+                    ? "Fruit with severe damage (≥ 30%). Phytosanitary discard for export. Remove diseased fruits from the plantation to prevent inoculum spread and consult an agronomist immediately."
+                    : "Fruto con daño severo (≥ 30%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo."
             }
             let attr: [NSAttributedString.Key: Any] = [
                 .font: UIFont.systemFont(ofSize: 9.5),

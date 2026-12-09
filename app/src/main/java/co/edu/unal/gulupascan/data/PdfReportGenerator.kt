@@ -1,5 +1,6 @@
 package co.edu.unal.gulupascan.data
 
+import co.edu.unal.gulupascan.ui.screens.ModeloInfo
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -28,7 +29,7 @@ import java.util.Locale
 object PdfReportGenerator {
 
     suspend fun generateReport(context: Context, analysis: Analysis): File = withContext(Dispatchers.IO) {
-        fun s(id: Int) = context.getString(id)
+        fun s(id: Int, vararg a: Any) = context.getString(id, *a)
         val doc = PdfDocument()
         // Página A4 estándar: 595 x 842 puntos
         val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
@@ -172,7 +173,7 @@ object PdfReportGenerator {
 
         mY += 18f
         drawMetricLine(canvas, paint, col1, mY, s(R.string.pdf_conf_damage), "${(analysis.modelConfidence * 100).toInt()} %")
-        drawMetricLine(canvas, paint, col2, mY, s(R.string.pdf_model_size), s(R.string.pdf_model_size_value))
+        drawMetricLine(canvas, paint, col2, mY, s(R.string.pdf_model_size), s(R.string.pdf_model_size_value, ModeloInfo.MB_FRUTO.toString(), ModeloInfo.MB_LESIONES.toString(), ModeloInfo.FORMATO))
 
         // ---------------------------------------------------------------------
         // SECCIÓN 4: DESGLOSE EPIDÉRMICO POR PATÓGENO
