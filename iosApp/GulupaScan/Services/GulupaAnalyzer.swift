@@ -1,8 +1,8 @@
 import Foundation
 import UIKit
 
-#if canImport(onnxruntime_objc)
-import onnxruntime_objc
+#if canImport(OnnxRuntimeBindings)
+import OnnxRuntimeBindings
 #endif
 
 enum AnalyzerError: LocalizedError {
@@ -91,7 +91,7 @@ private struct Deteccion {
 final class GulupaAnalyzer {
     static let shared = GulupaAnalyzer()
 
-    #if canImport(onnxruntime_objc)
+    #if canImport(OnnxRuntimeBindings)
     private var ortEnv: ORTEnv?
     private var fruitSession: ORTSession?
     private var lesionSession: ORTSession?
@@ -104,7 +104,7 @@ final class GulupaAnalyzer {
         guard let lesionPath = Bundle.main.path(forResource: "gulupa_lesiones", ofType: "onnx") else {
             throw AnalyzerError.modelNotFound("gulupa_lesiones.onnx")
         }
-        #if canImport(onnxruntime_objc)
+        #if canImport(OnnxRuntimeBindings)
         if ortEnv == nil {
             ortEnv = try ORTEnv(loggingLevel: .warning)
         }
@@ -171,7 +171,7 @@ final class GulupaAnalyzer {
             let origPath = outDir.appendingPathComponent("original.jpg").path
             self.saveJPEG(foto, path: origPath, quality: 0.92)
 
-            #if canImport(onnxruntime_objc)
+            #if canImport(OnnxRuntimeBindings)
             guard let fruitSess = self.fruitSession, let lesionSess = self.lesionSession else {
                 throw AnalyzerError.modelNotFound("ORT Session")
             }
@@ -331,7 +331,7 @@ final class GulupaAnalyzer {
             self.saveAnalysisJSON(analysis, outDir: outDir)
             return analysis
             #else
-            throw AnalyzerError.modelNotFound("onnxruntime_objc")
+            throw AnalyzerError.modelNotFound("OnnxRuntimeBindings")
             #endif
         }.value
     }
@@ -345,7 +345,7 @@ final class GulupaAnalyzer {
         let image: UIImage
     }
 
-    #if canImport(onnxruntime_objc)
+    #if canImport(OnnxRuntimeBindings)
     private func predecir(
         sess: ORTSession,
         rgba: RGBABuffer,
@@ -696,7 +696,7 @@ final class GulupaAnalyzer {
         buf[p + 3] = a
     }
 
-    #if canImport(onnxruntime_objc)
+    #if canImport(OnnxRuntimeBindings)
     private func floatArray(from value: ORTValue) -> [Float]? {
         guard let data = try? value.tensorData() as Data else { return nil }
         let count = data.count / MemoryLayout<Float>.size
