@@ -68,14 +68,16 @@ Orden de ejecución. Las rutas absolutas apuntan al PC de entrenamiento (`C:\Use
 | `00c_corregir.py` | Elimina dos polígonos claramente erróneos (documentados en `resultados/correcciones_anotacion.csv`) |
 | `01_entrenar.py`, `cola.sh`, `cola.txt` | Entrena cada configuración de `cola.txt` con hiperparámetros comunes; reanuda desde `last.pt` si se corta |
 | `03_evaluar.py`, `metricas.py` | Evaluador único (AP como pycocotools, IoU/Dice de píxeles, severidad, intervalos bootstrap) |
-| `05_fig_resultados.py`, `07_fig_pipeline.py`, `10_fig_conteos.py`, `estilo.py` | Figuras y tablas del informe |
+| `05_fig_resultados.py`, `07_fig_pipeline.py`, `10_fig_conteos.py`, `estilo.py` | Figuras y tablas del informe (Figuras 1–7 y S1–S6) |
+| `15_fig_movil.py` | Figura 9: la app en el emulador (a partir de `resultados/movil/`) |
+| `16_fig_dispositivos.py` | Figura 11: Android frente a iOS con las cinco fotos completas |
 | `06_eficiencia.py` | Parámetros, GFLOPs, tamaño y latencia ONNX en CPU |
 | `11_tuning.py` | Ajuste evolutivo de hiperparámetros de YOLO26n-seg sobre validación |
 | `12_onnx_app.py` | Exporta a ONNX y evalúa los modelos tal como corren en la app (réplica en Python de `OnnxAnalyzer.kt`) |
-| `13_assets_app.py` | Instala el modelo en la app Android e iOS y regenera `ModeloInfo.kt` con sus métricas |
+| `13_assets_app.py` | Instala el modelo en la app Android e iOS y regenera `ModeloInfo.kt` y `ModeloInfo.swift` con sus métricas |
 | `14_publicar_repo.py` | Copia esta carpeta a un repositorio |
 | `monitor.ps1` | Ventana de PowerShell con el avance del entrenamiento o del ajuste |
-| `02_maskrcnn.py`, `08_semantico.py`, `09_cls.py`, `04_fig_dataset.py` | Experimentos que no entraron en el informe final (se conservan como referencia) |
+| `auto_eval.sh`, `despues_cola.sh`, `despues_mr.sh`, `despues_tune.sh` | Orquestación en el PC de entrenamiento: evaluar cada corrida al terminar y encadenar tareas |
 
 Entorno: Python 3.12, Ultralytics 8.4.193, PyTorch 2.11 + CUDA 12.8, ONNX Runtime; GPU RTX 3060 de 12 GB.
 
@@ -86,6 +88,29 @@ Entorno: Python 3.12, Ultralytics 8.4.193, PyTorch 2.11 + CUDA 12.8, ONNX Runtim
 | `codigo/` | Scripts |
 | `corridas/<run>/` | `args.yaml`, `results.csv` por época, curvas finales; `best.pt` del modelo desplegado (Git LFS) |
 | `resultados/` | Tablas CSV, evaluaciones JSON por modelo, paridad ONNX, `sin_nms/` (exportación descartada), `movil/` (emulador) |
-| `figuras/` | Figuras principales (Figura1–7) y suplementarias (FiguraS1–S6) del informe |
+| `figuras/` | Figuras del informe con su numeración final (Figura1–11, FiguraS1–S6) |
+| `figuras/fuente/` | Las mismas figuras tal como las escriben los scripts, en PNG y PDF vectorial, con sus nombres de trabajo |
+| `resultados/regs/` | Registros por imagen (`.pkl`) de cada evaluación: permiten regenerar las figuras sin volver a evaluar |
 
-Los datos (fotos y anotaciones) no se incluyen: están en el proyecto de Roboflow.
+Los datos (fotos y anotaciones, unos 830 MB entre el export de Roboflow y los conjuntos derivados) no se incluyen:
+están en el proyecto de Roboflow (versión 2) y `00_preparar.py` regenera los derivados.
+
+## Qué no hace falta
+
+Todo el proceso está en el repositorio, pero no todo se necesita para usar o reproducir el modelo de la app:
+
+| Archivo o carpeta | Por qué no hace falta |
+|---|---|
+| `codigo/02_maskrcnn.py` | Mask R-CNN como referencia de dos fases; no entró en la comparación final |
+| `codigo/08_semantico.py` | Segmentación semántica (SegFormer, U-Net); experimento que no entró en el informe |
+| `codigo/09_cls.py` | Clasificador de fruto completo; el informe usa el daño dominante de la segmentación |
+| `codigo/04_fig_dataset.py` | Primera versión de la Figura 1; la reemplazó `10_fig_conteos.py` |
+| `codigo/auto_eval.sh`, `despues_*.sh`, `monitor.ps1` | Solo sirven en el PC de entrenamiento, para encadenar y vigilar la cola |
+| `corridas/T2_yolo26n_640_tuned/` | Modelo ajustado: quedó por debajo de E1 y no se usa en la app (se guarda para la Tabla 8) |
+| `corridas/*_s1/`, `*_s2/` | Semillas extra de E1 y T2: solo miden la variación entre entrenamientos |
+| `corridas/E2B_yolo11s_lesiones_1024/` | Variante YOLO11s de la etapa B, probada y descartada |
+| `resultados/sin_nms/` | Exportación ONNX sin NMS (cabeza uno a uno), descartada |
+| `figuras/fuente/` | Copias de trabajo de las figuras; las del informe están en `figuras/` |
+| `resultados/regs/` | Solo para regenerar figuras; las cifras ya están en los JSON y CSV |
+
+Para usar el modelo basta `corridas/E1_yolo26n_640/` (`best.pt` y `E1_yolo26n_640_fp32.onnx`).
