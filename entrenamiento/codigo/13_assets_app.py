@@ -92,6 +92,58 @@ object ModeloInfo {{
     open(dst, 'w', encoding='utf-8', newline='\n').write(kt)
     print('generado', dst)
 
+def escribir_swift(ev, mb_les):
+    """Genera ModeloInfo.swift: las mismas cifras de ModeloInfo.kt para la app iOS."""
+    g, c = ev['global'], ev['clase']
+    mb_fruto = os.path.getsize(os.path.join(DESTINOS[0], 'gulupa_fruto.onnx')) / 2 ** 20
+    nombres = {'scab': ('Sarna (Roña)', 'Scab'), 'anthracnose': ('Antracnosis', 'Anthracnose'),
+               'oil_spot': ('Mancha de aceite', 'Oil spot')}
+    filas = []
+    for clave in ('scab', 'anthracnose', 'oil_spot'):
+        k = c[clave]; es, en = nombres[clave]
+        filas.append(f'        Fila(es: "{es}", en: "{en}", dice: {k["Dice_pix"]:.3f}, iou: {k["IoU_pix"]:.3f}, '
+                     f'ap50: {k["AP50"]:.3f}, n: {k["n_gt"]}),')
+    sw = f"""// ARCHIVO GENERADO por gulupa_v2/13_assets_app.py ({datetime.date.today()}); no editar a mano.
+// Cifras del modelo de lesiones instalado ({RUN}, {FMT}) medidas con la cadena de la app
+// sobre la partición de prueba (109 imágenes, anotación manual). Mismas cifras que ModeloInfo.kt.
+import Foundation
+
+enum ModeloInfo {{
+    static let run = "{RUN}"
+    static let formato = "{FMT}"
+    static let mbFruto = {mb_fruto:.1f}
+    static let mbLesiones = {mb_les:.1f}
+    static let mbTotal = {mb_fruto + mb_les:.1f}
+
+    static let sevCCC = {g['sev_CCC']:.2f}
+    static let sevMAE = {g['sev_MAE']:.1f}
+    static let gradoKappa = {g['sev_kappa']:.2f}
+
+    static let fotosTotal = 883
+    static let particion = "690 / 84 / 109"
+    static let fotosPrueba = 109
+
+    /// Por tipo de lesión: Dice e IoU de píxeles, AP50 de máscaras y número de lesiones anotadas.
+    struct Fila {{
+        let es: String
+        let en: String
+        let dice: Double
+        let iou: Double
+        let ap50: Double
+        let n: Int
+    }}
+
+    static let porClase: [Fila] = [
+{chr(10).join(filas)}
+    ]
+}}
+"""
+    dst = os.path.join(APP, 'iosApp', 'GulupaScan', 'Models', 'ModeloInfo.swift')
+    if os.path.isdir(os.path.dirname(dst)):
+        open(dst, 'w', encoding='utf-8', newline='\n').write(sw)
+        print('generado', dst)
+
+
 
 def main():
     src = os.path.join(R, 'despliegue', f'{RUN}_{FMT}.onnx')
@@ -140,6 +192,7 @@ def main():
     ev_app = cargar(f'eval_APP_v040_{RUN}_test.json'); par = cargar(f'paridad_{RUN}.json')
     if ev_app and par:
         escribir_kotlin(ev_app, par, meta['MB'])
+        escribir_swift(ev_app, meta['MB'])
     print(json.dumps(meta['evaluacion_test_109_imagenes'], indent=1, ensure_ascii=False))
 
 
