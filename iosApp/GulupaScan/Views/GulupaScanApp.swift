@@ -1287,7 +1287,7 @@ struct DamageListScreen: View {
                                 .font(.title2)
                                 .foregroundStyle(Color.healthyGreen)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(vm.t("Sin daños significativos (< 2 %)", "No significant damage (< 2 %)"))
+                                Text(vm.t("Sin daños significativos (< 0,5 %)", "No significant damage (< 0.5 %)"))
                                     .font(.subheadline.bold())
                                 Text(vm.t("El fruto cumple criterios visuales de exportación.", "The fruit meets visual export criteria."))
                                     .font(.caption)
@@ -2669,8 +2669,8 @@ struct TechInfoScreen: View {
                 icon: "shippingbox.fill",
                 title: vm.t("8. Criterios de clasificación comercial y exportación", "8. Commercial and export classification criteria"),
                 body: vm.t(
-                    "• Fruto sano (< 2 % de daño): Calidad Extra, apto para exportación.\n• Daño leve (2 – 10 %): Categoría I, requiere selección en poscosecha.\n• Daño moderado (10 – 30 %): Categoría II, mercado nacional o agroindustria (pulpa).\n• Daño severo (≥ 30 %): descarte fitosanitario.",
-                    "• Healthy fruit (< 2% damage): Extra Quality, suitable for export.\n• Light damage (2 – 10%): Category I, requires post-harvest sorting.\n• Moderate damage (10 – 30%): Category II, domestic market or pulp processing.\n• Severe damage (≥ 30%): phytosanitary discard."
+                    "• Fruto sano (< 0,5 % de daño): Calidad Extra, apto para exportación.\n• Daño leve (0,5 – 10 %): Categoría I, requiere selección en poscosecha.\n• Daño moderado (10 – 30 %): Categoría II, mercado nacional o agroindustria (pulpa).\n• Daño severo (≥ 30 %): descarte fitosanitario.",
+                    "• Healthy fruit (< 0.5% damage): Extra Quality, suitable for export.\n• Light damage (0.5 – 10%): Category I, requires post-harvest sorting.\n• Moderate damage (10 – 30%): Category II, domestic market or pulp processing.\n• Severe damage (≥ 30%): phytosanitary discard."
                 )
             ),
             SectionItem(
