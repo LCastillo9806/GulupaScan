@@ -1,44 +1,57 @@
-# Modelo B (`gulupa_lesiones.onnx`) — Segmentación Fitosanitaria de Lesiones
+# Modelo B (`gulupa_lesiones.onnx`): segmentación de fruto y lesiones
 
-## 1. Descripción General
-- **Proyecto**: *Detection and Classification of Epidermal Damage in Purple Passion Fruit (`Passiflora edulis` Sims)*
-- **Rol en el Pipeline**: **Etapa B** — Recibe el recorte del fruto con fondo gris `RGB(128, 128, 128)` generado por el Modelo A y segmenta simultáneamente la superficie del fruto y las lesiones epidérmicas.
-- **Arquitectura**: `YOLO26n-seg` (End-to-End Instance Segmentation)
-- **Fecha de exportación**: `2026-10-31T06:17:30`
+## 1. Descripción general
 
-## 2. Especificación de Tensores
+- **Versión:** GulupaScan v2 (app 0.4.0). Reemplaza al modelo de la 0.3.0, que se entrenó con pseudoetiquetas automáticas (PatchCore + SAM).
+- **Rol en la cadena:** etapa B. Recibe el recorte del fruto con el fondo en gris `RGB(114, 114, 114)` y segmenta el fruto y sus lesiones. Si el Modelo A no encuentra el fruto, analiza la foto completa (plan B, ver sección 4).
+- **Arquitectura:** YOLO26n-seg, 2,7 millones de parámetros, entrada de 640 px.
+- **Entrenamiento:** 883 fotos con polígonos dibujados a mano (Roboflow «GulupaScan v2»), partición 690 / 84 / 109 sin el mismo fruto en dos particiones. Código y registros en [`entrenamiento/`](../entrenamiento/README.md) (corrida `E1_yolo26n_640`).
+- **Exportación:** ONNX opset 17, fp32, **NMS dentro del grafo** (`nms=True`, confianza mínima 0,001, IoU 0,7). Tamaño 10,7 MB. El `sha256` está en `app/src/main/assets/metadata_lesiones.json`.
 
-| Tensor | Nombre | Forma (Shape) | Tipo | Descripción |
+## 2. Tensores
+
+| Tensor | Nombre | Forma | Tipo | Descripción |
 | :--- | :--- | :--- | :--- | :--- |
-| **Entrada** | `images` | `[1, 3, 640, 640]` | `float32` | Recorte del fruto con *letterbox* a `640×640` y relleno `RGB(114, 114, 114)` |
-| **Salida 0** | `output0` | `[1, 300, 38]` | `float32` | 300 detecciones: `[x1, y1, x2, y2, confianza, clase, coef_0 ... coef_31]` |
-| **Salida 1** | `output1` | `[1, 32, 160, 160]` | `float32` | 32 prototipos espaciales de máscara de `160×160` píxeles |
+| Entrada | `images` | `[1, 3, 640, 640]` | float32 | RGB / 255, letterbox centrado con relleno 114 |
+| Salida 0 | `output0` | `[1, 300, 38]` | float32 | Hasta 300 detecciones `[x1, y1, x2, y2, confianza, clase, coef_0 … coef_31]`; las filas sobrantes traen confianza 0 |
+| Salida 1 | `output1` | `[1, 32, 160, 160]` | float32 | 32 prototipos de máscara |
 
-### Clases del Modelo B
-| ID | Clave Interna | Nombre en Español | Agente Causal | Color en Máscara |
+### Clases
+
+| ID | Clave | Nombre | Agente causal | Color en la app |
 | :---: | :--- | :--- | :--- | :--- |
-| `0` | `fruit` | Fruto de gulupa | *Passiflora edulis* Sims | Verde (`#4CAF50`) |
-| `1` | `scab` | Sarna (Roña) | *Cladosporium cladosporioides* | Rojo (`#E53935`) |
-| `2` | `anthracnose` | Antracnosis | *Colletotrichum gloeosporioides* | Morado (`#8E24AA`) |
-| `3` | `oil_spot` | Mancha de aceite (Bacteriosis) | *Xanthomonas axonopodis* pv. *passiflorae* | Naranja (`#FB8C00`) |
+| 0 | `fruit` | Fruto | *Passiflora edulis* Sims | Verde |
+| 1 | `anthracnose` | Antracnosis | *Colletotrichum gloeosporioides* | Morado `#8E24AA` |
+| 2 | `oil_spot` | Mancha de aceite (bacteriosis) | *Xanthomonas axonopodis* pv. *passiflorae* | Naranja `#FB8C00` |
+| 3 | `scab` | Sarna (roña) | *Cladosporium cladosporioides* | Rojo `#E53935` |
 
-## 3. Cálculo Cuantitativo de Severidad y Modo Multi-Escala `2×2`
+El orden cambió respecto a la versión 0.3.0 (1 sarna, 2 antracnosis, 3 mancha de aceite). `OnnxAnalyzer.kt` y `GulupaAnalyzer.swift` ya usan el orden nuevo.
 
-1. **Fórmula de Severidad Total**:
-   $$\text{Severidad Total (\%)} = 100 \times \frac{\text{Área}(\text{Lesiones} \cap \text{Fruto})}{\text{Área}(\text{Fruto} \cup \text{Lesiones})}$$
-2. **Umbral de Fruto Sano**: Si $\text{Severidad Total} < 0.5\%$, el fruto se clasifica como **`Healthy` (`Sano`)**. En caso contrario, se reporta la patología predominante y el desglose individual por enfermedad en la escala 1–10.
-3. **Inferencia Multi-Escala `2×2` (Modo Ultra)**:
-   - Cuando el usuario selecciona la resolución **`Ultra 2×2`**, además de la inferencia global `640×640`, la aplicación divide el recorte del fruto en **4 cuadrantes superpuestos al 60 %** y proyecta sus máscaras sobre la rejilla del fruto, alcanzando una resolución neuronal efectiva de **`1280×1280` píxeles**.
+## 3. Severidad
 
-## 4. Métricas de Verificación (ONNX vs. PyTorch Original)
+Severidad (%) = 100 × área(lesiones ∩ fruto) / área(fruto ∪ lesiones). Por debajo de 0,5 % el fruto se considera sano. La escala de grados 1–10 y el modo Ultra 2×2 no cambian.
 
-Evaluación realizada sobre el lote de control de **30 imágenes de validación**:
+## 4. Desempeño (partición de prueba, 109 fotos)
 
-| Métrica | Exportación `FP32` | Exportación `INT8` (Integrada en App) |
+Medido en Python con la réplica exacta de la cadena de la app (`entrenamiento/codigo/12_onnx_app.py`).
+
+| Configuración | mAP50-95 lesiones | mIoU lesiones | IoU fruto | Severidad MAE (pp) | CCC | κ ponderado |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Este modelo solo (fp32) | 0,311 | 0,579 | 0,992 | 5,32 | 0,885 | 0,856 |
+| **Cadena de la app 0.4.0** (Modelo A + este + plan B) | **0,319** | **0,581** | 0,963 | **5,15** | **0,892** | **0,863** |
+| Cadena de la app 0.3.0 (modelo anterior) | 0,044 | 0,195 | 0,589 | 16,32 | 0,143 | 0,100 |
+
+Por tipo de lesión, en la cadena de la app (Dice de píxeles): sarna 0,88; mancha de aceite 0,78; antracnosis 0,49. La antracnosis es la más difícil: el 25 % de los píxeles de mancha de aceite se predicen como antracnosis.
+
+**Plan B.** El Modelo A no encuentra el fruto en 28 de las 109 fotos de prueba, porque estas ya vienen recortadas sobre gris. En esos casos el Modelo B analiza la foto completa, y el resultado se acepta solo si este detecta el fruto con confianza ≥ 0,5.
+
+## 5. Paridad con PyTorch y elección de formato
+
+| | ONNX fp32 (en la app) | ONNX int8 dinámico |
 | :--- | :---: | :---: |
-| **Archivo** | `gulupa_lesiones_yolo26n-seg.onnx` | `gulupa_lesiones_yolo26n-seg_int8.onnx` |
-| **Tamaño en disco** | `11.14 MB` | **`3.30 MB`** (-70.4 %) |
-| **Decodificación exacta (%)** | `100.0 %` | **`100.0 %`** |
-| **IoU medio vs. PyTorch** | `0.9029` | **`0.9022`** |
-| **IoU mínimo vs. PyTorch** | `0.1284` | **`0.4413`** |
-| **Coincidencia detección principal (%)** | `96.7 %` | **`100.0 %`** |
+| Tamaño | 10,7 MB | 3,2 MB |
+| IoU medio de máscaras frente a PyTorch | 0,983 | 0,933 |
+| Diferencia media de severidad | 0,36 pp | 1,26 pp |
+| Severidad CCC en prueba | 0,885 | 0,873 |
+
+Exportar sin NMS (`nms=False`, cabeza uno a uno de YOLO26) daba la misma forma de salida pero peor desempeño (mAP50-95 de lesiones 0,283; CCC 0,810), por eso se descartó.

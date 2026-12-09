@@ -1,0 +1,50 @@
+{
+ "E1_yolo26s_640": {
+  "params_M": 11.437172,
+  "GFLOPs": 37.33504,
+  "onnx_MB": 39.84354782104492,
+  "lat_cpu_onnx_ms": 196.30270666675642,
+  "imgsz": 640
+ },
+ "E1_yolo11s_640": {
+  "params_M": 10.083836,
+  "GFLOPs": 33.2000768,
+  "onnx_MB": 38.68275451660156,
+  "lat_cpu_onnx_ms": 191.44646666657837,
+  "imgsz": 640
+ },
+ "E1_yolov8s_640": {
+  "params_M": 11.791644,
+  "GFLOPs": 40.1756672,
+  "onnx_MB": 45.185054779052734,
+  "lat_cpu_onnx_ms": 217.23620666671195,
+  "imgsz": 640
+ },
+ "E1_yolo26n_640": {
+  "params_M": 3.084404,
+  "GFLOPs": 10.4260864,
+  "onnx_MB": 10.613520622253418,
+  "lat_cpu_onnx_ms": 60.28915999995661,
+  "imgsz": 640
+ },
+ "E1_yolo11n_640": {
+  "params_M": 2.85838,
+  "GFLOPs": 9.8571904,
+  "onnx_MB": 11.1472806930542,
+  "lat_cpu_onnx_ms": 67.66793333348082,
+  "imgsz": 640
+ },
+ "E1_yolov8n_640": {
+  "params_M": 3.3915,
+  "GFLOPs": 12.0389632,
+  "onnx_MB": 13.15929889678955,
+  "lat_cpu_onnx_ms": 72.84542000003663,
+  "imgsz": 640
+ },
+ "E2_E2A_yolo26n_fruto+E2B_yolo26s_lesiones_1024": {
+  "params_M": 14.51902,
+  "GFLOPs": 106.966181888,
+  "onnx_MB": 50.70321559906006,
+  "lat_cpu_onnx_ms": 613.6314266666886
+ }
+}

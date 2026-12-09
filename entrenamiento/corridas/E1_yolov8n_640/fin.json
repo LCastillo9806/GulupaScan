@@ -1,0 +1,1 @@
+{"modelo": "yolov8n-seg.pt", "dataset": "multi", "imgsz": 640, "epocas": 150, "batch": 8, "seed": 0, "minutos": 19.93}

@@ -208,8 +208,9 @@
     <string name="ti_stat_models">modelos de IA</string>
     <string name="ti_stat_lesions">tipos de lesión</string>
     <string name="ti_stat_weight">en el teléfono</string>
-    <string name="ti_stat_accuracy">exactitud por imagen</string>
-    <string name="ti_stat_macro_f1">F1 macro</string>
+    <string name="ti_stat_accuracy">concordancia de severidad (CCC)</string>
+    <string name="ti_stat_macro_f1">error medio de severidad</string>
+    <string name="ti_stat_kappa">acuerdo en el grado (κ)</string>
     <string name="ti_flow_t">Flujo de análisis</string>
     <string name="ti_flow1_t">Foto</string>
     <string name="ti_flow1">Se endereza y se limita a 2048 px</string>
@@ -245,29 +246,29 @@
     <string name="ti_s5_t">5. Cómo se obtienen las máscaras</string>
     <string name="ti_s5_a">Cada detección trae una caja, su confianza, su clase y 32 coeficientes. La red también entrega 32 prototipos, que son imágenes base. La máscara combina ambos:</string>
     <string name="ti_s5_formula">máscara = sigmoide( Σ coefₖ · prototipoₖ )</string>
-    <string name="ti_s5_b">El resultado se amplía con interpolación bilineal al tamaño de entrada, se conserva solo dentro de la caja, se binariza con umbral 0,5 y se le quitan las bandas del letterbox. Los modelos son end-to-end, de modo que no requieren supresión de no máximos (NMS).</string>
+    <string name="ti_s5_b">El resultado se amplía con interpolación bilineal al tamaño de entrada, se conserva solo dentro de la caja, se binariza con umbral 0,5 y se le quitan las bandas del letterbox. La supresión de no máximos (NMS) va dentro del modelo de lesiones, de modo que la app recibe las detecciones ya filtradas.</string>
     <string name="ti_s6_t">6. Cálculo de la severidad</string>
     <string name="ti_s6_formula">severidad = 100 × área(lesiones ∩ fruto)\n÷ área(fruto ∪ lesiones)</string>
     <string name="ti_s6_a" formatted="false">Cada lesión usa la misma fórmula con su propia máscara. La imagen se considera sana si la severidad total es menor a 0,5 %; si no, recibe el nombre de la lesión con mayor área. La clasificación general usa estos rangos:</string>
     <string name="ti_s6_b" formatted="false">La escala de 1 a 10 de cada daño usa estos límites, en porcentaje de área:</string>
     <string name="ti_s6_note">Los rangos de clasificación y la escala de 1 a 10 son valores iniciales y deben calibrarse con agrónomos.</string>
     <string name="ti_s7_t">7. Desempeño medido</string>
-    <string name="ti_s7_a" formatted="false">Clasificación por imagen en la partición de prueba: 142 fotos de frutos que no se usaron para entrenar. El intervalo de confianza del 95 % de la exactitud va de 73 % a 86 %.</string>
-    <string name="ti_s7_chart">F1 por clase (de 0 a 1)</string>
-    <string name="ti_metric_line">Precisión %1$s · Recall %2$s · n = %3$d</string>
-    <string name="ti_s7_note" formatted="false">Un resultado «sano» debe confirmarse a simple vista: el 44 % de las fotos que el modelo llamó sanas tenían lesiones. Además, reconoció solo el 52 % de los frutos con mancha de aceite.</string>
-    <string name="ti_s7_b">Estas cifras provienen de las fotos del conjunto de datos; con fotos de campo el desempeño puede ser distinto. No se reportan métricas de área porque las máscaras de lesiones se entrenaron con pseudoetiquetas automáticas (PatchCore + SAM) que dependen de revisión experta. Toma la severidad como una estimación orientativa.</string>
+    <string name="ti_s7_a" formatted="false">Medido con la misma cadena de la app sobre la partición de prueba: 109 fotos de frutos que no se usaron para entrenar, con las lesiones dibujadas a mano. La severidad estimada se compara con la anotada en cada fruto.</string>
+    <string name="ti_s7_chart">Coincidencia de área por tipo de lesión (Dice de píxeles, de 0 a 1)</string>
+    <string name="ti_metric_line">IoU %1$s · AP50 %2$s · n = %3$d lesiones</string>
+    <string name="ti_s7_note" formatted="false">La antracnosis es la lesión que peor se delimita: el modelo encuentra menos de la mitad de su área y a veces la confunde con mancha de aceite. Confirma a simple vista los frutos con lesiones oscuras.</string>
+    <string name="ti_s7_b">Estas cifras provienen de fotos del conjunto de datos; con fotos de campo el desempeño puede ser distinto. La severidad es una estimación orientativa: el error medio es de unos 5 puntos porcentuales del área del fruto.</string>
     <string name="ti_s8_t">8. Exportación y ejecución en el teléfono</string>
-    <string name="ti_s8_a">Los modelos se exportaron a ONNX y se cuantizaron a int8, lo que reduce su peso cerca de 3,4 veces. ONNX Runtime los ejecuta en la CPU con 4 hilos. Se cargan al hacer el primer análisis y quedan listos para los siguientes.</string>
-    <string name="ti_s8_check">Verificación frente a PyTorch (30 imágenes): IoU medio y misma detección principal</string>
+    <string name="ti_s8_a">Los modelos se exportaron a ONNX. El localizador del fruto está cuantizado a int8; el de lesiones va en fp32 porque la cuantización empeoraba la severidad. ONNX Runtime los ejecuta en la CPU con 4 hilos. Se cargan al hacer el primer análisis y quedan listos para los siguientes.</string>
+    <string name="ti_s8_check">Verificación frente a PyTorch: IoU medio de las máscaras y diferencia media de severidad</string>
     <string name="ti_s8_fruit">Modelo A, int8</string>
-    <string name="ti_s8_lesions">Modelo B, int8</string>
+    <string name="ti_s8_lesions">Modelo B, fp32</string>
     <string name="ti_s8_b">Cada análisis guarda sus tiempos de inferencia, la resolución de la foto y el tamaño del recorte en «Detalles técnicos» del resultado.</string>
     <string name="ti_s9_t">9. Datos de entrenamiento</string>
-    <string name="ti_s9_a">Se usaron fotos de gulupa de cuatro clases: sana, sarna, antracnosis y mancha de aceite. La partición se hizo por fruto, de modo que un mismo fruto nunca aparece en dos particiones.</string>
+    <string name="ti_s9_a">Se usaron fotos de gulupa sanas y con antracnosis, mancha de aceite y sarna, solas o combinadas. Cada lesión se dibujó a mano como polígono.</string>
     <string name="ti_s9_total">Fotos en total</string>
     <string name="ti_s9_split">Entrenamiento / validación / prueba</string>
-    <string name="ti_s9_b">Las máscaras de lesiones provienen de pseudoetiquetas automáticas generadas con PatchCore y SAM, no de anotación manual.</string>
+    <string name="ti_s9_b">El fondo de cada foto se reemplazó por gris para que el modelo aprendiera solo del fruto; por eso la app recorta el fruto antes de buscar lesiones.</string>
     <string name="ti_s10_t">10. Privacidad y motores de análisis</string>
     <string name="ti_s10_a">Por defecto el análisis ocurre en el teléfono: la foto no sale del dispositivo y no se necesita internet. El historial también se guarda solo en el teléfono.</string>
     <string name="ti_s10_b">Si desactivas la inferencia local en Configuración, la foto se envía a un servidor remoto opcional que usa otro proceso de análisis (YOLO11 y Chan-Vese), distinto del descrito aquí.</string>

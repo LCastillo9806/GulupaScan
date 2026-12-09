@@ -213,7 +213,7 @@ fun TechInfoScreen(onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("2", stringResource(R.string.ti_stat_models), Modifier.weight(1f))
                 StatTile("3", stringResource(R.string.ti_stat_lesions), Modifier.weight(1f))
-                StatTile("${num(6.5, 1)} MB", stringResource(R.string.ti_stat_weight), Modifier.weight(1f))
+                StatTile("${num(ModeloInfo.MB_TOTAL, 1)} MB", stringResource(R.string.ti_stat_weight), Modifier.weight(1f))
             }
             PipelineDiagram()
 
@@ -229,7 +229,7 @@ fun TechInfoScreen(onBack: () -> Unit) {
                 Spec(R.string.ti_spec_dets, "[1, 300, 38]")
                 Spec(R.string.ti_spec_protos, "[1, 32, 120, 120]")
                 Spec(R.string.ti_spec_classes, "fruit")
-                Spec(R.string.ti_spec_file, "gulupa_fruto.onnx · ${num(3.2, 1)} MB")
+                Spec(R.string.ti_spec_file, "gulupa_fruto.onnx · int8 · ${num(ModeloInfo.MB_FRUTO, 1)} MB")
             }
             TechSection(R.string.ti_s3_t, Icons.Outlined.CropFree) {
                 Para(R.string.ti_s3_a)
@@ -251,8 +251,8 @@ fun TechInfoScreen(onBack: () -> Unit) {
                 Spec(R.string.ti_spec_input, "[1, 3, 640, 640] float32")
                 Spec(R.string.ti_spec_dets, "[1, 300, 38]")
                 Spec(R.string.ti_spec_protos, "[1, 32, 160, 160]")
-                Spec(R.string.ti_spec_classes, "fruit, scab, anthracnose, oil_spot")
-                Spec(R.string.ti_spec_file, "gulupa_lesiones.onnx · ${num(3.3, 1)} MB")
+                Spec(R.string.ti_spec_classes, ModeloInfo.CLASES_LESIONES)
+                Spec(R.string.ti_spec_file, "gulupa_lesiones.onnx · ${ModeloInfo.FORMATO} · ${num(ModeloInfo.MB_LESIONES, 1)} MB")
             }
             TechSection(R.string.ti_s5_t, Icons.Outlined.GridOn) {
                 Para(R.string.ti_s5_a)
@@ -274,14 +274,12 @@ fun TechInfoScreen(onBack: () -> Unit) {
             TechSection(R.string.ti_s7_t, Icons.Outlined.BarChart) {
                 Para(R.string.ti_s7_a)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatTile("${num(80.3, 1)} %", stringResource(R.string.ti_stat_accuracy), Modifier.weight(1f))
-                    StatTile(num(0.81, 2), stringResource(R.string.ti_stat_macro_f1), Modifier.weight(1f))
+                    StatTile(num(ModeloInfo.SEV_CCC, 2), stringResource(R.string.ti_stat_accuracy), Modifier.weight(1f))
+                    StatTile("${num(ModeloInfo.SEV_MAE, 1)} pp", stringResource(R.string.ti_stat_macro_f1), Modifier.weight(1f))
+                    StatTile(num(ModeloInfo.GRADO_KAPPA, 2), stringResource(R.string.ti_stat_kappa), Modifier.weight(1f))
                 }
                 Text(stringResource(R.string.ti_s7_chart), style = MaterialTheme.typography.titleSmall)
-                MetricRow(stringResource(R.string.dmg_scab), 0.973f, 0.947, 1.0, 36)
-                MetricRow(stringResource(R.string.dmg_anthracnose), 0.8846f, 1.0, 0.793, 29)
-                MetricRow(stringResource(R.string.dmg_healthy), 0.7021f, 0.559, 0.943, 35)
-                MetricRow(stringResource(R.string.dmg_oil_spot), 0.6875f, 1.0, 0.524, 42)
+                ModeloInfo.POR_CLASE.forEach { f -> MetricRow(stringResource(f.nombre), f.dice, f.iou, f.ap50, f.n) }
                 InfoNote(stringResource(R.string.ti_s7_note))
                 Para(R.string.ti_s7_b)
             }
@@ -289,13 +287,13 @@ fun TechInfoScreen(onBack: () -> Unit) {
                 Para(R.string.ti_s8_a)
                 Text(stringResource(R.string.ti_s8_check), style = MaterialTheme.typography.titleSmall)
                 Spec(R.string.ti_s8_fruit, "IoU ${num(0.98, 2)} · 100 %")
-                Spec(R.string.ti_s8_lesions, "IoU ${num(0.90, 2)} · 100 %")
+                Spec(R.string.ti_s8_lesions, "IoU ${num(ModeloInfo.PARIDAD_IOU, 2)} · Δ ${num(ModeloInfo.PARIDAD_SEV_PP, 2)} pp")
                 Para(R.string.ti_s8_b)
             }
             TechSection(R.string.ti_s9_t, Icons.Outlined.Dataset) {
                 Para(R.string.ti_s9_a)
-                Spec(R.string.ti_s9_total, "1039")
-                Spec(R.string.ti_s9_split, "728 / 156 / 155")
+                Spec(R.string.ti_s9_total, ModeloInfo.FOTOS_TOTAL.toString())
+                Spec(R.string.ti_s9_split, ModeloInfo.PARTICION)
                 Para(R.string.ti_s9_b)
             }
             TechSection(R.string.ti_s10_t, Icons.Outlined.PrivacyTip) {
@@ -404,23 +402,23 @@ private fun ClassBand(cls: Classification, range: String) {
     }
 }
 
-/** Fila de desempeño: la barra representa el F1 (escala 0-1) y el resto va en texto. */
+/** Fila de desempeño: la barra representa el Dice de píxeles (escala 0-1) y el resto va en texto. */
 @Composable
-private fun MetricRow(name: String, f1: Float, precision: Double, recall: Double, n: Int) {
+private fun MetricRow(name: String, dice: Float, iou: Double, ap50: Double, n: Int) {
     var target by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) { target = f1 }
-    val fill by animateFloatAsState(target, tween(700), label = "f1")
+    LaunchedEffect(Unit) { target = dice }
+    val fill by animateFloatAsState(target, tween(700), label = "dice")
     Column {
         Row(Modifier.fillMaxWidth()) {
             Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text(num(f1.toDouble(), 2), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(num(dice.toDouble(), 2), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(4.dp))
         Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(fill).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(BrandDark))
         }
         Spacer(Modifier.height(2.dp))
-        Text(stringResource(R.string.ti_metric_line, num(precision, 2), num(recall, 2), n), style = MaterialTheme.typography.bodySmall, color = TextSoft)
+        Text(stringResource(R.string.ti_metric_line, num(iou, 2), num(ap50, 2), n), style = MaterialTheme.typography.bodySmall, color = TextSoft)
     }
 }
 

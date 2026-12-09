@@ -1,0 +1,32 @@
+Instancias anotadas por clase y partición
+clase,train,val,test,total
+fruit,691,84,111,886
+anthracnose,419,13,42,474
+oil_spot,359,91,141,591
+scab,600,69,127,796
+total_lesiones,1378,173,310,1861
+
+Imágenes según el daño anotado
+tipo_dano,train,val,test,total
+sin_dano,174,21,23,218
+anthracnose,141,7,9,157
+oil_spot,152,29,34,215
+scab,182,24,24,230
+combinado,41,3,19,63
+total,690,84,109,883
+
+Píxeles por clase y partición (lesión = unión por clase dentro del fruto)
+,train,val,test,total
+px_sano,281667882,35476994,44907688,362052564
+px_anthracnose,38973170,918242,2938206,42829618
+px_oil_spot,19239025,4509858,6647180,30396063
+px_scab,3381291,919351,627960,4928602
+px_fruto,343123042,41801123,55109044,440033209
+px_fondo,303715327,36538308,49450814,389704449
+
+Porcentaje del área total de fruto por clase
+,train,val,test,total
+px_sano,82.089,84.871,81.489,82.278
+px_anthracnose,11.358,2.197,5.332,9.733
+px_oil_spot,5.607,10.789,12.062,6.908
+px_scab,0.985,2.199,1.139,1.12

@@ -1,0 +1,24 @@
+# 3/30 iterations complete ✅ (1858.68s)
+# Results saved to C:\Users\lab22\gulupa_v2\runs\T1_yolo26n_tune
+# Best fitness=0.82502 observed at iteration 3
+# Best fitness metrics are {'metrics/precision(B)': 0.79873, 'metrics/recall(B)': 0.51724, 'metrics/mAP50(B)': 0.56128, 'metrics/mAP50-95(B)': 0.41069, 'metrics/precision(M)': 0.77602, 'metrics/recall(M)': 0.50746, 'metrics/mAP50(M)': 0.54807, 'metrics/mAP50-95(M)': 0.41433, 'val/box_loss': 2.12545, 'val/seg_loss': 3.28016, 'val/cls_loss': 1.43924, 'val/l1_loss': 0.01303, 'val/sem_loss': 0.0, 'fitness': 0.82502}
+# Best fitness model is C:\Users\lab22\gulupa_v2\runs\T1_yolo26n_tune\weights
+lr0: 0.01
+lrf: 0.01
+momentum: 0.92764
+weight_decay: 0.0005
+warmup_epochs: 3.0
+box: 12.7755
+cls: 0.5
+dfl: 1.16078
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+degrees: 0.0
+translate: 0.08328
+scale: 0.41671
+fliplr: 0.5
+flipud: 0.11513
+mosaic: 1.0
+mixup: 0.0
+copy_paste: 0.0

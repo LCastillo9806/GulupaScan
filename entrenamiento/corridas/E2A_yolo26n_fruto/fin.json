@@ -1,0 +1,1 @@
+{"modelo": "yolo26n-seg.pt", "dataset": "fruto", "imgsz": 640, "epocas": 80, "batch": 8, "seed": 0, "minutos": 25.26}
