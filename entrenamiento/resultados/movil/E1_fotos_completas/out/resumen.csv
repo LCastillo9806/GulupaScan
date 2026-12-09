@@ -1,0 +1,4 @@
+resolucion,lado_max,n,carga_modelos_ms,pss_inicial_mb,pss_tras_carga_mb,pss_max_mb
+low,640,5,1578,153.2,358.5,433.8
+medium,1024,5,475,178.3,364.1,440.6
+high,2048,5,499,181.8,368.8,452.2
