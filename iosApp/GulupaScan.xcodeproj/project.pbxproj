@@ -19,6 +19,7 @@
 		A22222222222222222222222 /* team_luis.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B22222222222222222222222 /* team_luis.jpg */; };
 		A33333333333333333333333 /* team_daniel.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B33333333333333333333333 /* team_daniel.jpg */; };
 		C6D44F300D0225FAC9429306 /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31612F0799FD95BAE9C0647E /* Analysis.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* ModeloInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* ModeloInfo.swift */; };
 		ECEEEED6467616C7B3F74536 /* GulupaScanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D31DD3791568265C7DC6D446 /* GulupaScanApp.swift */; };
 		F9B85AE595A485B86995BF42 /* GulupaAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337B275CECD8364574BF6914 /* GulupaAnalyzer.swift */; };
 /* End PBXBuildFile section */
@@ -27,6 +28,7 @@
 		018F9D088DB1888D60B87486 /* word_scan.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = word_scan.png; sourceTree = "<group>"; };
 		0322D98AFD8F72D415E4C087 /* logo_gulupa.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_gulupa.png; sourceTree = "<group>"; };
 		31612F0799FD95BAE9C0647E /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* ModeloInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloInfo.swift; sourceTree = "<group>"; };
 		337B275CECD8364574BF6914 /* GulupaAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GulupaAnalyzer.swift; sourceTree = "<group>"; };
 		51F5C744E16AFE247C877724 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
 		561092FC9DD10A78A3276916 /* ic_launcher_foreground.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ic_launcher_foreground.png; sourceTree = "<group>"; };
@@ -84,6 +86,7 @@
 			isa = PBXGroup;
 			children = (
 				31612F0799FD95BAE9C0647E /* Analysis.swift */,
+				B2C3D4E5F60718293A4B5C6D /* ModeloInfo.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -204,6 +207,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C6D44F300D0225FAC9429306 /* Analysis.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* ModeloInfo.swift in Sources */,
 				F9B85AE595A485B86995BF42 /* GulupaAnalyzer.swift in Sources */,
 				ECEEEED6467616C7B3F74536 /* GulupaScanApp.swift in Sources */,
 			);
