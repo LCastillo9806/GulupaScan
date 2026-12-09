@@ -98,11 +98,16 @@ Límites conocidos: la roña muy pequeña no se detecta, y la antracnosis se con
 - la exactitud (la severidad) sí vale, porque el modelo y el cálculo son los mismos;
 - los tiempos no valen para un teléfono: son del Mac.
 
-**Qué falta para cerrar iOS:**
-1. Probar en un iPhone físico: conectarlo por cable, elegirlo como destino en Xcode, y en *Signing & Capabilities* elegir un Team (sirve una cuenta gratuita de Apple). En el iPhone: Ajustes → General → VPN y gestión de dispositivos → confiar en el desarrollador. Medir el tiempo de las 5 fotos en «Detalles técnicos».
-2. Probar la cámara real, que el simulador no tiene.
-3. Opcional: una prueba de rendimiento automática como la de Android (`BenchmarkInstrumentedTest`), con XCTest.
-4. Para publicar: cuenta paga de Apple Developer, ícono y capturas de la tienda.
+**Decisión (9 de diciembre de 2026): la evaluación se queda en los dos emuladores**, el emulador Pixel 8 en Android y el simulador de iPhone en iOS. No se mide en teléfonos físicos. La comparación de las 5 fotos está en la Figura 11 del informe y en `entrenamiento/resultados/dispositivos_E1.csv`:
+
+| | Android (emulador Pixel 8) | iOS (simulador de iPhone) |
+|---|---|---|
+| Severidad, diferencia entre plataformas | — | ≤ 0,3 pp |
+| Modelo A por foto | 82–101 ms | 290–403 ms |
+| Modelo B por foto | 101–109 ms | 173–285 ms |
+| Total por foto | 280–353 ms (todo el proceso) | 475–669 ms (solo los dos modelos) |
+
+Si más adelante se quiere medir en un iPhone real: conectarlo por cable, elegirlo como destino en Xcode y, en *Signing & Capabilities*, elegir un Team (sirve una cuenta gratuita de Apple). Luego, en el iPhone, Ajustes → General → VPN y gestión de dispositivos → confiar en el desarrollador. Para publicar en la App Store hace falta la cuenta paga de Apple Developer.
 
 ## 9. Pendientes generales
 

@@ -1,0 +1,6 @@
+imagen,fruto_ms,lesiones_ms,total_ms,fruto_detectado,sev_total,sev_anthracnose,sev_oil_spot,sev_scab,clase,confianza_fruto,lado_recorte,pss_mb
+1_antracnosis.jpg,84.0,109.0,280,1,22.6893,22.6893,0.0000,0.0000,Anthracnose,0.9701155424118042,936,452.2
+2_mancha_aceite.jpg,82.0,109.0,298,1,22.2771,0.0000,22.2771,0.0000,Oil_spot,0.9655617475509644,1012,444.2
+3_sano.jpg,95.0,101.0,290,1,0.0000,0.0000,0.0000,0.0000,Healthy,0.9687288999557495,1163,437.9
+4_sarna.jpg,100.0,103.0,312,1,0.0000,0.0000,0.0000,0.0000,Healthy,0.9744051098823547,888,437.2
+5_combinada.jpg,101.0,109.0,353,1,24.9971,0.0000,24.9971,0.0000,Oil_spot,0.9794097542762756,1107,445.6

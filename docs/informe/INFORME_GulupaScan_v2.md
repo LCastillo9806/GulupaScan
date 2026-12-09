@@ -380,13 +380,17 @@ Tabla 7. Fotos completas analizadas en la app, a resolución alta. Severidad ano
 
 Android e iOS difieren en 0,3 pp como máximo, una diferencia que se atribuye a cómo cada sistema decodifica y reduce la foto. En los cuatro primeros casos la app queda entre 1 y 4 pp por debajo de la anotación, y la categoría coincide con la que daría la severidad anotada. En la foto de roña ninguna de las dos versiones detecta la lesión, de unos pocos milímetros, y el fruto queda como sano: es el límite de tamaño de la Figura S3. En la foto combinada, ambas asignan toda el área a mancha de aceite: es la confusión de la Figura S4.
 
-**Tiempos.** Con los modelos ya cargados, cada foto completa (1536 × 2048 píxeles) tardó 545–685 ms en el emulador de Android y 475–669 ms en el simulador de iOS (modelo A 290–403 ms, modelo B 173–285 ms). Los de Android se tomaron mientras el mismo PC entrenaba el ajuste de hiperparámetros. Los de iOS son del simulador en el Mac, no de un iPhone. Ninguno reemplaza a los de la Tabla 6.
+**Tiempos.** Las cinco fotos se midieron también con la prueba instrumentada de Android, con el PC libre (Figura 11b). En el emulador, cada foto completa (1536 × 2048 píxeles) tarda 280–353 ms: 82–101 ms el modelo A, 101–109 ms el modelo B y el resto en reducir la foto, recortar y calcular. Es el mismo orden de la Tabla 6. En el simulador de iOS, la pantalla de detalles técnicos informa 290–403 ms para el modelo A y 173–285 ms para el modelo B (475–669 ms entre los dos), sin contar el resto del proceso. El modelo A es el que más cambia entre plataformas. Ninguna de las dos cifras es la de un teléfono: el emulador corre en la CPU del PC, y el simulador en la del Mac.
 
 Al probar las dos versiones se corrigieron textos que no coincidían con el modelo nuevo: el peso de los modelos, la leyenda de colores y los rangos de las categorías y del consejo. En iOS se corrigió además el nombre del módulo de ONNX Runtime: con el nombre anterior la app compilaba, pero dejaba el análisis desactivado.
 
 ![Figura 10. Pantallas de la app en Android e iOS](../../entrenamiento/figuras/Figura10_pantallas_android_ios.png)
 
 *Figura 10. Pantallas de GulupaScan 0.4.0 con la foto de mancha de aceite. Arriba, Android (emulador Pixel 8); abajo, iOS (simulador de iPhone). (a) Captura con selector de resolución. (b) Lesiones segmentadas y porcentaje de área. (c) Categoría comercial y consejo; en la captura de iOS se ve el rango anterior (5–15 %), corregido después. (d) Detalles técnicos: pasos intermedios, confianzas y tiempos. (e) Métricas de evaluación que ve el usuario. (f) Historial de análisis guardados en el teléfono.*
+
+![Figura 11. Android frente a iOS](../../entrenamiento/figuras/Figura11_android_ios.png)
+
+*Figura 11. Las cinco fotos completas en Android (emulador Pixel 8) e iOS (simulador de iPhone), con el mismo modelo ONNX, a resolución alta. (a) Severidad total: anillo = anotada; puntos = cada plataforma. Las dos plataformas difieren en 0,3 pp como máximo. (b) Tiempo por foto con los modelos ya cargados: modelo A (sólido), modelo B (rayado) y, solo en Android, el resto del proceso (gris). Android: prueba instrumentada con el PC libre. iOS: tiempos que muestra la app en Detalles técnicos.*
 
 ### Ajuste de hiperparámetros
 
@@ -437,7 +441,7 @@ La app se queda con E1, semilla 0. Es además la mejor de sus tres semillas en s
 - **Validación escasa en antracnosis:** solo 13 instancias, lo que limita la selección del punto de entrenamiento para esa clase.
 - **Sin validación externa:** todas las imágenes provienen de la misma campaña de captura y del mismo flujo de recorte con fondo gris. El desempeño con fotos de campo tomadas por el usuario, con fondo real y otra iluminación, está por medir.
 - **Referencia de anotación única:** la severidad de referencia sale de una sola anotación por imagen. Sin una segunda anotación independiente no se conoce el acuerdo entre anotadores, que es el techo alcanzable.
-- **Latencia medida en un PC:** la latencia de los modelos se midió en la CPU del PC, y la de la app en un emulador de Pixel 8 que corre sobre ese mismo PC (x86\_64). Un teléfono ARM real será más lento, aunque la proporción entre etapas debería mantenerse. La versión de iOS solo se probó en el simulador del Mac, con cinco fotos.
+- **Evaluación en emuladores:** la latencia de los modelos se midió en la CPU del PC, y la de la app en un emulador de Pixel 8 que corre sobre ese mismo PC (x86\_64). Un teléfono ARM real será más lento, aunque la proporción entre etapas debería mantenerse. La versión de iOS se probó en el simulador de iPhone de un Mac, con cinco fotos. La evaluación del proyecto se hace en estos dos emuladores: la exactitud es la que tendría un teléfono, porque el modelo y el cálculo no cambian, pero los tiempos son los del PC y del Mac.
 - **Localizador de fruto heredado:** el modelo A de la app viene de la versión 0.3.0 y no se reentrenó. En las fotos de prueba, ya recortadas sobre gris, falló en el 26 % y el plan B las cubrió; con fotos de campo su tasa de fallo está por medir.
 
 ## Conclusiones
