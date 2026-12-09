@@ -29,6 +29,17 @@ Los dos en fp32, con la NMS dentro del grafo (`nms=True, conf=0.001, iou=0.7`, o
 
 El ajuste evolutivo (30 variantes de 30 épocas) eligió hiperparámetros que rinden en corridas cortas pero no en el entrenamiento completo de 150 épocas. Cada corrida junto a su ONNX incluye `best.pt`, `args.yaml` y `results.csv`. Las carpetas `_s1` y `_s2` son las mismas configuraciones con otras semillas; miden la variación del entrenamiento.
 
+**Semillas (3 por modelo, partición de prueba, media ± desviación; `resultados/semillas_E1_T2.json`):**
+
+| | E1 sin ajustar | T2 ajustado |
+|---|---|---|
+| mAP50-95 lesiones | 0,312 ± 0,010 | 0,291 ± 0,023 |
+| Severidad MAE (pp) | 5,47 ± 0,21 | 6,17 ± 0,69 |
+| Severidad CCC | 0,867 ± 0,015 | 0,825 ± 0,042 |
+| κ ponderado | 0,863 ± 0,010 | 0,789 ± 0,020 |
+
+La app usa E1 con semilla 0, que es la mejor de sus tres en severidad (CCC 0,884).
+
 ## Exportación para la app
 
 La app lee la salida «de extremo a extremo» `[1, 300, 38]` + prototipos `[1, 32, 160, 160]`. YOLO26 la produce de dos maneras, y no rinden igual:
