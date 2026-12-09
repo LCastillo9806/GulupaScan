@@ -2039,7 +2039,7 @@ struct HistoryScreen: View {
                                                 .font(.subheadline.bold())
                                                 .foregroundStyle(item.classification.color)
                                         }
-                                        Text(item.createdDate.formatted(date: .abbreviated, time: .shortened))
+                                        Text(item.createdDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: vm.lang == .spanish ? "es_CO" : "en_US"))))
                                             .font(.caption2)
                                             .foregroundStyle(b.textSoft)
                                     }
@@ -2418,8 +2418,8 @@ struct GuideScreen: View {
                 icon: "checkmark.shield.fill",
                 title: vm.t("Paso 7: Toma de decisiones en cosecha", "Step 7: Harvest decision-making"),
                 desc: vm.t(
-                    "Utiliza la clasificación automática: Sano (< 1 % daño, apto exportación), Leve (1–5 %, selección), Moderado (5–15 %, mercado nacional/pulpa) o Severo (> 15 %, descarte fitosanitario).",
-                    "Use the automatic classification: Healthy (< 1% damage, export suitable), Light (1–5%, sorting), Moderate (5–15%, domestic/pulp), or Severe (> 15%, phytosanitary discard)."
+                    "Utiliza la clasificación automática: Sano (< 0,5 % de daño, apto para exportación), Leve (0,5–10 %, selección), Moderado (10–30 %, mercado nacional o pulpa) o Severo (≥ 30 %, descarte fitosanitario).",
+                    "Use the automatic classification: Healthy (< 0.5% damage, export suitable), Light (0.5–10%, sorting), Moderate (10–30%, domestic/pulp), or Severe (≥ 30%, phytosanitary discard)."
                 ),
                 tip: vm.t(
                     "¡Listo! Ya puedes iniciar tu monitoreo fitosanitario en campo.",
