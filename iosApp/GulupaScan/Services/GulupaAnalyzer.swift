@@ -53,11 +53,16 @@ private enum ConfigGulupa {
     static let holguraFondo: Float = 0.004
     static let rellenoLetterbox: UInt8 = 114
     static let umbralSano: Double = 0.5
+    // Plan B: si el localizador no ve el fruto, el modelo de lesiones analiza la foto completa
+    // y se acepta solo si él mismo detecta el fruto con al menos esta confianza
+    static let confianzaRespaldo: Float = 0.5
     static let idFruto = 0
+    static let colorFondo: UInt8 = 114  // gris con el que se entrenó el modelo de lesiones v2
+    // Orden de clases del modelo de lesiones v2 (YOLO26n-seg): 0 fruit, 1 anthracnose, 2 oil_spot, 3 scab
     static let lesiones: [Int: String] = [
-        1: DamageCatalog.SCAB,
-        2: DamageCatalog.ANTHRACNOSE,
-        3: DamageCatalog.OIL_SPOT
+        1: DamageCatalog.ANTHRACNOSE,
+        2: DamageCatalog.OIL_SPOT,
+        3: DamageCatalog.SCAB
     ]
 }
 
@@ -173,10 +178,18 @@ final class GulupaAnalyzer {
 
             // 1. Fase A: Localización y recorte del fruto (480x480)
             let t0 = CFAbsoluteTimeGetCurrent()
-            let (recorteRGBA, frutoOk, confFruto) = try self.recortarFruto(sess: fruitSess, foto: fotoRGBA)
+            var (recorteRGBA, frutoOk, confFruto) = try self.recortarFruto(sess: fruitSess, foto: fotoRGBA)
             let tFruto = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
             if !frutoOk {
-                throw AnalyzerError.noFruitDetected
+                // Plan B: foto ya recortada o fondo inusual. El modelo de lesiones también segmenta el fruto (clase 0).
+                let (detsFoto, _) = try self.predecir(sess: lesionSess, rgba: fotoRGBA,
+                                                      lado: ConfigGulupa.ladoLesiones, protoSide: 160)
+                let confRespaldo = detsFoto.filter { $0.clase == ConfigGulupa.idFruto }.map { $0.confianza }.max() ?? 0
+                if confRespaldo < ConfigGulupa.confianzaRespaldo {
+                    throw AnalyzerError.noFruitDetected
+                }
+                recorteRGBA = fotoRGBA
+                confFruto = confRespaldo
             }
 
             // 2. Fase B: Segmentación de lesiones (640x640 + cuadrantes 2x2 en modo Ultra Alta)
@@ -489,7 +502,7 @@ final class GulupaAnalyzer {
         let radio = max(1, Int((ConfigGulupa.holguraFondo * Float(max(w, h))).rounded()))
         dentro = dilatar(m: dentro, w: w, h: h, radio: radio)
 
-        var cropPixels = [UInt8](repeating: 128, count: w * h * 4)
+        var cropPixels = [UInt8](repeating: ConfigGulupa.colorFondo, count: w * h * 4)
         for y in 0..<h {
             for x in 0..<w {
                 let ci = y * w + x
@@ -501,9 +514,9 @@ final class GulupaAnalyzer {
                     cropPixels[cp + 2] = foto.pixels[op + 2]
                     cropPixels[cp + 3] = 255
                 } else {
-                    cropPixels[cp]     = 128
-                    cropPixels[cp + 1] = 128
-                    cropPixels[cp + 2] = 128
+                    cropPixels[cp]     = ConfigGulupa.colorFondo
+                    cropPixels[cp + 1] = ConfigGulupa.colorFondo
+                    cropPixels[cp + 2] = ConfigGulupa.colorFondo
                     cropPixels[cp + 3] = 255
                 }
             }
@@ -560,9 +573,9 @@ final class GulupaAnalyzer {
         for i in 0..<(w * h) { maskPixels[i * 4 + 3] = 255 }
 
         let colores: [Int: (UInt8, UInt8, UInt8)] = [
-            1: (229, 57, 53),   // Scab (Rojo)
-            2: (142, 36, 170),  // Anthracnose (Morado)
-            3: (251, 140, 0)    // Oil spot (Naranja)
+            1: (142, 36, 170),  // Anthracnose (Morado)
+            2: (251, 140, 0),   // Oil spot (Naranja)
+            3: (229, 57, 53)    // Scab (Rojo)
         ]
 
         for d in detecciones {

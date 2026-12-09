@@ -1171,7 +1171,7 @@ struct ProcessingScreen: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text(vm.t("1. Recortando fruto y aislando el fondo (480×480)", "1. Cropping fruit and isolating background (480×480)"))
-                    Text(vm.t("2. Segmentando sarna, antracnosis y bacteriosis (640×640)", "2. Segmenting scab, anthracnose, and bacteriosis (640×640)"))
+                    Text(vm.t("2. Segmentando antracnosis, mancha de aceite y sarna (640×640)", "2. Segmenting anthracnose, oil spot, and scab (640×640)"))
                     if vm.settings.resolution.multiTile {
                         Text(vm.t("3. Inferencia multi-escala 2×2 en cuadrantes de ultra resolución", "3. 2×2 multi-scale tile inference at ultra resolution"))
                     } else {
@@ -2637,8 +2637,8 @@ struct TechInfoScreen: View {
                 icon: "microbe.fill",
                 title: vm.t("4. Patologías detectadas y agentes causales (Etapa B)", "4. Detected pathologies and causal agents (Stage B)"),
                 body: vm.t(
-                    "• Clase 0 — fruit: superficie epidérmica total del fruto.\n• Clase 1 — Sarna o Roña (Cladosporium cladosporioides): lesiones suberizadas corchosas pardas.\n• Clase 2 — Antracnosis (Colletotrichum gloeosporioides): manchas necróticas oscuras hundidas.\n• Clase 3 — Mancha de aceite / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): lesiones translúcidas acuosas.",
-                    "• Class 0 — fruit: total epidermal fruit surface.\n• Class 1 — Scab (Cladosporium cladosporioides): brownish corky suberized lesions.\n• Class 2 — Anthracnose (Colletotrichum gloeosporioides): sunken dark necrotic spots.\n• Class 3 — Oil spot / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): water-soaked translucent lesions."
+                    "• Clase 0 — fruit: superficie epidérmica total del fruto.\n• Clase 1 — Antracnosis (Colletotrichum gloeosporioides): manchas necróticas oscuras hundidas.\n• Clase 2 — Mancha de aceite / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): lesiones translúcidas acuosas.\n• Clase 3 — Sarna o Roña (Cladosporium cladosporioides): lesiones suberizadas corchosas pardas.",
+                    "• Class 0 — fruit: total epidermal fruit surface.\n• Class 1 — Anthracnose (Colletotrichum gloeosporioides): sunken dark necrotic spots.\n• Class 2 — Oil spot / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): water-soaked translucent lesions.\n• Class 3 — Scab (Cladosporium cladosporioides): brownish corky suberized lesions."
                 )
             ),
             SectionItem(
@@ -2996,10 +2996,10 @@ struct SettingsScreen: View {
                         vm.t("Etapa B (Lesiones)", "Stage B (Lesions)"),
                         value: vm.settings.resolution.multiTile
                             ? "gulupa_lesiones.onnx (640×640 × 5 = 1280×1280 ef.)"
-                            : "gulupa_lesiones.onnx (Tensor 640×640 INT8)"
+                            : "gulupa_lesiones.onnx (Tensor 640×640 FP32)"
                     )
-                    LabeledContent(vm.t("Precisión INT8 (IoU)", "INT8 Accuracy (IoU)"), value: "98.1% (A) · 90.2% (B)")
-                    LabeledContent(vm.t("Versión", "Version"), value: "0.3.0")
+                    LabeledContent(vm.t("Paridad con PyTorch (IoU)", "Parity with PyTorch (IoU)"), value: "98.1% (A, INT8) · 98.3% (B, FP32)")
+                    LabeledContent(vm.t("Versión", "Version"), value: "0.4.0")
                 }
             }
             .scrollContentBackground(.hidden)
