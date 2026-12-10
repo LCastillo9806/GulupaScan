@@ -1,56 +1,61 @@
 {
-  "foto_muestra": "docs/manual/assets/muestra_real_gulupa.jpg",
-  "dimensiones_originales": "960x1280",
-  "confianza_fruto_pct": 80.56,
-  "severidad_rona_pct": 32.59,
-  "recorte_fruto_px": "589x589",
-  "area_fruto_px_640": 188216,
-  "area_lesion_px_640": 61340,
+  "foto_muestra": "docs\\fotos_prueba\\2_mancha_aceite.jpg",
+  "dimensiones_originales": "1536x2048",
+  "confianza_fruto_pct": 96.67,
+  "severidad_total_pct": 22.33,
+  "severidad_por_clase_pct": {
+    "Antracnosis": 0.0,
+    "Mancha de aceite": 22.33,
+    "Rona": 0.0
+  },
+  "recorte_fruto_px": "1009x936",
+  "area_fruto_px_640": 202255,
+  "area_lesion_px_640": 45160,
   "resoluciones": [
     {
       "clave": "low",
       "etiqueta": "Baja (640 px)",
       "resolucion_entrada": "480x640",
-      "recorte_px": "296x295",
-      "confianza_fruto_pct": 92.3,
-      "severidad_pct": 30.2,
-      "tiempo_ms": 187
+      "recorte_px": "314x292",
+      "confianza_fruto_pct": 96.7,
+      "severidad_pct": 25.28,
+      "tiempo_ms": 248
     },
     {
       "clave": "medium",
       "etiqueta": "Media (1024 px)",
       "resolucion_entrada": "768x1024",
-      "recorte_px": "470x472",
-      "confianza_fruto_pct": 89.9,
-      "severidad_pct": 0.0,
-      "tiempo_ms": 285
+      "recorte_px": "505x469",
+      "confianza_fruto_pct": 96.8,
+      "severidad_pct": 22.46,
+      "tiempo_ms": 300
     },
     {
       "clave": "high",
       "etiqueta": "Alta (2048 px)",
-      "resolucion_entrada": "960x1280",
-      "recorte_px": "589x589",
-      "confianza_fruto_pct": 80.6,
-      "severidad_pct": 32.59,
-      "tiempo_ms": 300
+      "resolucion_entrada": "1536x2048",
+      "recorte_px": "1009x936",
+      "confianza_fruto_pct": 96.7,
+      "severidad_pct": 22.33,
+      "tiempo_ms": 333
     },
     {
       "clave": "original",
       "etiqueta": "Original (Sensor)",
-      "resolucion_entrada": "960x1280",
-      "recorte_px": "589x589",
-      "confianza_fruto_pct": 80.6,
-      "severidad_pct": 32.59,
-      "tiempo_ms": 358
+      "resolucion_entrada": "3024x4032",
+      "recorte_px": "1981x1844",
+      "confianza_fruto_pct": 96.4,
+      "severidad_pct": 22.33,
+      "tiempo_ms": 447
     },
     {
       "clave": "ultra",
       "etiqueta": "Ultra Alta (4096 px)",
-      "resolucion_entrada": "960x1280",
-      "recorte_px": "589x589",
-      "confianza_fruto_pct": 80.6,
-      "severidad_pct": 32.59,
-      "tiempo_ms": 261
+      "resolucion_entrada": "3024x4032",
+      "recorte_px": "1981x1844",
+      "confianza_fruto_pct": 96.4,
+      "severidad_pct": 22.33,
+      "tiempo_ms": 428
     }
   ]
 }

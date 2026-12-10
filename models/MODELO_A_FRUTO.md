@@ -7,7 +7,7 @@
 - **Fecha de exportación**: `2026-10-30T19:01:23`
 - **Runtime móvil**:
   - Android: `com.microsoft.onnxruntime:onnxruntime-android:1.20.0`
-  - iOS: `onnxruntime-objc:1.24.2`
+  - iOS: ONNX Runtime por Swift Package Manager (módulo `OnnxRuntimeBindings`)
 
 ## 2. Especificación de Tensores
 
@@ -30,7 +30,7 @@
 4. **Recorte con margen y aislamiento de fondo**:
    - Se añade un margen de **10 %** (`recorte_margen = 0.10`) del lado mayor de la caja delimitadora.
    - Se dilata la máscara binaria con radio `max(1, round(0.004 × max(w, h)))` para preservar el borde epidérmico del fruto.
-   - Todo píxel exterior a la máscara dilatada se reemplaza por gris neutro `RGB(128, 128, 128)`.
+   - Todo píxel exterior a la máscara dilatada se reemplaza por gris `RGB(114, 114, 114)`, el fondo con el que se entrenó el Modelo B (en la versión 0.3.0 era 128).
 
 ## 4. Métricas de Verificación (ONNX vs. PyTorch Original)
 
@@ -44,3 +44,10 @@ Evaluación realizada sobre el lote de control de **30 imágenes de validación*
 | **IoU medio vs. PyTorch** | `0.9819` | **`0.9813`** |
 | **IoU mínimo vs. PyTorch** | `0.9678` | **`0.9689`** |
 | **Coincidencia de fruto principal (%)** | `100.0 %` | **`100.0 %`** |
+
+## 5. Uso en la app 0.4.0
+
+- **El Modelo A no cambió:** es el mismo de la versión 0.3.0 (int8, 3,1 MB, entrada de 480 px) y no se reentrenó con los datos de la v2. Lo que cambió es el Modelo B y el gris del recorte.
+- **Fotos completas, con fondo:** en las cinco fotos de [`docs/fotos_prueba/`](../docs/fotos_prueba/) encontró el fruto con 96–98 % de confianza.
+- **Fotos ya recortadas sobre gris:** en las 109 fotos de la partición de prueba, que vienen recortadas, no encontró el fruto en 28 (26 %). En esos casos actúa el **plan B**: el Modelo B analiza la foto completa y el resultado se acepta si detecta el fruto con confianza ≥ 0,5. Con el plan B, la cadena completa de la app logra una severidad con CCC 0,892 (ver [`MODELO_B_LESIONES.md`](./MODELO_B_LESIONES.md)).
+- **Pendiente:** reentrenarlo con fotos de campo y medir su tasa de fallo con fondos reales.

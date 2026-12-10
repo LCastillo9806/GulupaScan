@@ -55,3 +55,26 @@ Por tipo de lesión, en la cadena de la app (Dice de píxeles): sarna 0,88; manc
 | Severidad CCC en prueba | 0,885 | 0,873 |
 
 Exportar sin NMS (`nms=False`, cabeza uno a uno de YOLO26) daba la misma forma de salida pero peor desempeño (mAP50-95 de lesiones 0,283; CCC 0,810), por eso se descartó.
+
+## 6. Tiempos en los emuladores de Android e iOS
+
+| Plataforma | Medición | Modelo A | Modelo B | Total por foto |
+| :--- | :--- | :---: | :---: | :---: |
+| Android, emulador de Pixel 8 (109 fotos de prueba, mediana) | Prueba instrumentada `BenchmarkInstrumentedTest` | 78–97 ms | 142–158 ms | 285–318 ms |
+| Android, emulador de Pixel 8 (5 fotos completas) | Prueba instrumentada, modelos cargados | 82–101 ms | 101–109 ms | 280–353 ms |
+| iOS, simulador de iPhone 18 Pro (5 fotos completas) | Tiempos de «Detalles técnicos» | 290–403 ms | 173–285 ms | 475–669 ms (solo modelos) |
+
+Los emuladores corren en la CPU del computador (Intel i9-11900 en Android; Mac en iOS): la severidad es la de un teléfono, pero los tiempos no. Con las 5 fotos completas, Android e iOS difieren en 0,3 pp como máximo.
+
+## 7. Ajuste de hiperparámetros y semillas
+
+El ajuste evolutivo de Ultralytics (30 variantes de 30 épocas sobre la validación) no mejoró el modelo: reentrenado 150 épocas, el ajustado (T2) quedó por debajo de este (E1) en todas las métricas. Media ± desviación de tres semillas en prueba:
+
+| | E1 (en la app) | T2 (ajustado) |
+| :--- | :---: | :---: |
+| mAP50-95 lesiones | 0,312 ± 0,010 | 0,291 ± 0,023 |
+| Severidad MAE (pp) | 5,47 ± 0,21 | 6,17 ± 0,69 |
+| Severidad CCC | 0,867 ± 0,015 | 0,825 ± 0,042 |
+| κ ponderado | 0,863 ± 0,010 | 0,789 ± 0,020 |
+
+La app usa E1 con semilla 0, que además es la mejor de sus tres semillas (CCC 0,884). El ONNX de T2 está en `entrenamiento/corridas/T2_yolo26n_640_tuned/` solo como referencia.

@@ -10,11 +10,22 @@ Todos los cambios relevantes de este proyecto se documentan en este archivo sigu
 - `BenchmarkInstrumentedTest` y `scripts/benchmark_emulador.sh`: latencia por etapa, severidad y memoria en el dispositivo, en tres resoluciones.
 - `entrenamiento/`: código, corridas, resultados y figuras del entrenamiento y la comparación de modelos.
 - `docs/GUIA_SIMULACION_ANDROID_IOS.md`: simulación en Android Studio y en Mac, pruebas de rendimiento y capturas.
+- iOS: `ModeloInfo.swift` (generado junto con `ModeloInfo.kt`) y tarjeta de desempeño medido en «Información técnica».
+- Evaluación en los emuladores de Android (Pixel 8) e iOS (iPhone 18 Pro) con las cinco fotos de `docs/fotos_prueba/`: la severidad coincide entre plataformas (diferencia ≤ 0,3 pp).
+- `docs/informe/`: informe completo del modelo v2; `docs/articulo/`: artículo en formato IEEE (Word, PDF y LaTeX, con DOI en todas las referencias).
+- `entrenamiento/`: ajuste de hiperparámetros (T2, descartado) y tres semillas de E1 y T2; figuras fuente y registros por imagen.
+- `docs/CONTEXTO_PROYECTO.md`: estado del proyecto para continuar en otro equipo.
 
 ### Cambiado
 - Fondo del recorte en gris 114 (antes 128), el mismo del entrenamiento.
 - Pantalla «Información técnica»: cifras del modelo nuevo medidas sobre la partición de prueba (`ModeloInfo.kt`, generado por `entrenamiento/codigo/13_assets_app.py`).
-- Ficha `models/MODELO_B_LESIONES.md` actualizada.
+- Fichas `models/MODELO_A_FRUTO.md`, `models/MODELO_B_LESIONES.md` y `models/README.md` actualizadas.
+- Manual técnico y de usuario (Markdown, HTML, PDF y Word) con las capturas de la 0.4.0 y las imágenes del pipeline regeneradas con el modelo nuevo (`scripts/generar_manual.py`).
+- Rangos de las categorías comerciales iguales en Android e iOS: sano < 0,5 %, Categoría I < 10 %, Categoría II 10–30 %, descarte ≥ 30 %.
+
+### Corregido
+- iOS: el módulo de ONNX Runtime se importa como `OnnxRuntimeBindings`; con el nombre anterior la app compilaba pero el análisis quedaba desactivado.
+- iOS: la fecha del historial sale en el idioma elegido.
 
 ### Desempeño (prueba, 109 fotos)
 - Severidad: CCC 0,892 y error medio 5,2 pp, frente a 0,143 y 16,3 pp del modelo anterior.

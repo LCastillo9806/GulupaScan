@@ -18,7 +18,7 @@ Guía para quien vaya a construir la versión de iPhone a partir de este reposit
 
 Android y iOS no comparten código en este proyecto: **toda la app se reescribe en Swift**. Lo que se conserva son los modelos, los valores del análisis, los textos, las imágenes y el comportamiento.
 
-**Se copia tal cual desde `app/android/app/src/main/`:**
+**Se copia tal cual desde `app/src/main/`:**
 
 | Recurso | Ruta | Uso en iOS |
 |---|---|---|
@@ -60,7 +60,7 @@ Al convertir los textos, los marcadores `%1$s` y `%1$d` pasan a `%1$@` y `%1$d`.
 
 ## 4. El análisis que debe mantenerse idéntico
 
-Esta es la parte crítica. Cualquier diferencia cambia los resultados, aunque la app parezca funcionar. La implementación de referencia es [`OnnxAnalyzer.kt`](../app/android/app/src/main/java/co/edu/unal/gulupascan/data/OnnxAnalyzer.kt).
+Esta es la parte crítica. Cualquier diferencia cambia los resultados, aunque la app parezca funcionar. La implementación de referencia es [`OnnxAnalyzer.kt`](../app/src/main/java/co/edu/unal/gulupascan/data/OnnxAnalyzer.kt).
 
 | Constante | Valor | Dónde se usa |
 |---|---|---|
@@ -72,9 +72,10 @@ Esta es la parte crítica. Cualquier diferencia cambia los resultados, aunque la
 | `UMBRAL_MASCARA` | 0,5 | Binarización de la máscara |
 | `MARGEN_RECORTE` | 10 % | Margen alrededor de la caja del fruto |
 | `HOLGURA_FONDO` | 0,4 % | Dilatación de la máscara, sobre el lado mayor del recorte (mínimo 1 px) |
-| Color de fondo | (128, 128, 128) | Lo que queda fuera de la máscara del fruto |
+| Color de fondo | (114, 114, 114) | Lo que queda fuera de la máscara del fruto (el mismo gris del entrenamiento v2) |
 | Relleno letterbox | (114, 114, 114) | Bandas de la entrada al modelo |
 | `UMBRAL_SANO` | 0,5 % | Severidad total por debajo de la cual el fruto es sano |
+| `CONFIANZA_RESPALDO` | 0,5 | Plan B: confianza mínima del fruto cuando lo detecta el Modelo B |
 
 **Entradas y salidas de los modelos**
 
@@ -83,17 +84,18 @@ Esta es la parte crítica. Cualquier diferencia cambia los resultados, aunque la
 | Entrada `images` | `[1, 3, 480, 480]` float32 | `[1, 3, 640, 640]` float32 |
 | `output0` | `[1, 300, 38]` | `[1, 300, 38]` |
 | `output1` | `[1, 32, 120, 120]` | `[1, 32, 160, 160]` |
-| Clases | 0 `fruit` | 0 `fruit`, 1 `scab`, 2 `anthracnose`, 3 `oil_spot` |
+| Clases | 0 `fruit` | 0 `fruit`, 1 `anthracnose`, 2 `oil_spot`, 3 `scab` |
+| Formato | int8, 3,1 MB | fp32, 10,7 MB (E1, dataset v2) |
 
 Cada fila de `output0` contiene `x1, y1, x2, y2, confianza, clase` y 32 coeficientes. Los modelos son end-to-end: **no aplique NMS**. Las entradas van en RGB, de 0 a 1, en formato planar: primero todo R, luego G, luego B.
 
 **Pasos, en orden**
 
 1. **Preparar la foto.** Corrija la orientación EXIF y limite el lado mayor a 2048 px.
-2. **Modelo A.** Aplique letterbox a 480 px centrado (`padX = (480 - anchoEscalado) / 2`, división entera) y ejecute. Conserve la detección de clase 0 con mayor confianza. Si no hay ninguna, **pida otra foto y no entregue resultado**.
+2. **Modelo A.** Aplique letterbox a 480 px centrado (`padX = (480 - anchoEscalado) / 2`, división entera) y ejecute. Conserve la detección de clase 0 con mayor confianza. Si no hay ninguna, aplique el **plan B**: ejecute el Modelo B sobre la foto completa y acéptela solo si él detecta el fruto (clase 0) con confianza ≥ 0,5; en ese caso el recorte es la foto entera. Si tampoco, **pida otra foto y no entregue resultado**.
 3. **Decodificar la máscara.** Calcule `sigmoide(Σ coefₖ · prototipoₖ)`, amplíe con interpolación bilineal a la entrada, conserve solo dentro de la caja y aplique el umbral 0,5.
 4. **Recortar.** Pase la caja a coordenadas de la foto (`(x - padX) / escala`) y agregue el margen del 10 % del lado mayor de la caja, limitado a los bordes de la foto.
-5. **Fondo gris.** Dilate la máscara con el radio de `HOLGURA_FONDO` y pinte de gris 128 todo lo que quede fuera.
+5. **Fondo gris.** Dilate la máscara con el radio de `HOLGURA_FONDO` y pinte de gris 114 todo lo que quede fuera.
 6. **Modelo B.** Aplique letterbox a 640 px al recorte, ejecute y decodifique cada máscara igual que en el paso 3.
 7. **Severidad.** Una las máscaras por clase y calcule:
 
@@ -103,7 +105,7 @@ Cada fila de `output0` contiene `x1, y1, x2, y2, confianza, clase` y 32 coeficie
    ```
 
    Cada lesión usa la misma fórmula con su máscara. Si `área(fruto)` es 0, **pida otra foto**: nunca informe "sano" en ese caso. Si la severidad es menor a 0,5 %, la clase es sano; si no, es la lesión de mayor área.
-8. **Clasificación y escala.** Copie [`Severity.kt`](../app/android/app/src/main/java/co/edu/unal/gulupascan/domain/Severity.kt) sin cambiar los umbrales.
+8. **Clasificación y escala.** Copie [`Severity.kt`](../app/src/main/java/co/edu/unal/gulupascan/domain/Severity.kt) sin cambiar los umbrales.
 
 ### Errores típicos al pasar a iOS
 
@@ -165,7 +167,7 @@ Ejecute la inferencia fuera del hilo principal, por ejemplo en `Task.detached`. 
 
 ## 6. La cámara: no repita los errores de Android
 
-Estas decisiones corrigieron fallos reales de la versión Android. Están en [`CameraScreen.kt`](../app/android/app/src/main/java/co/edu/unal/gulupascan/ui/screens/CameraScreen.kt).
+Estas decisiones corrigieron fallos reales de la versión Android. Están en [`CameraScreen.kt`](../app/src/main/java/co/edu/unal/gulupascan/ui/screens/CameraScreen.kt).
 
 | Requisito | En Android | En iOS |
 |---|---|---|

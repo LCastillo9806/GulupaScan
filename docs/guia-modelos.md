@@ -1,4 +1,22 @@
-# Guía: entrenar y conectar el modelo de gulupa
+# Guía de modelos de GulupaScan
+
+> **Esta guía es histórica (versión 0.2, con servidor y YOLO11-seg) y ya no hace falta.**
+> Desde la versión 0.3.0 la app analiza en el teléfono con dos modelos ONNX, y en la 0.4.0 el
+> modelo de lesiones es el YOLO26n-seg E1 entrenado con el dataset v2. Para el proceso vigente:
+>
+> - **Entrenar, evaluar y exportar:** [`entrenamiento/README.md`](../entrenamiento/README.md)
+>   (scripts `00_preparar.py` a `16_fig_dispositivos.py`; `12_onnx_app.py` exporta el ONNX y
+>   `13_assets_app.py` lo copia a la app con sus metadatos).
+> - **Modelos, métricas y tiempos:** [`models/README.md`](../models/README.md),
+>   [`models/MODELO_A_FRUTO.md`](../models/MODELO_A_FRUTO.md) y
+>   [`models/MODELO_B_LESIONES.md`](../models/MODELO_B_LESIONES.md).
+> - **Comprobar el análisis en Python:** `scripts/referencia_onnx.py`.
+>
+> Se conserva el texto original abajo como registro del backend `app/backend/`.
+
+---
+
+## (Histórico) Entrenar y conectar el modelo de gulupa en el servidor
 
 El backend (`app/backend/api.py`) ya está preparado: **en cuanto exista el archivo
 `models/gulupa_seg.pt` en el servidor, la app empieza a usar el modelo de gulupa**.

@@ -56,44 +56,45 @@ TERMINOS = ('Aplicación móvil, aprendizaje profundo, enfermedades de frutos, *
 REFS = {
     'bock2010': 'C. H. Bock, G. H. Poole, P. E. Parker y T. R. Gottwald, “Plant disease severity estimated visually, by '
                 'digital photography and image analysis, and by hyperspectral imaging,” *Crit. Rev. Plant Sci.*, '
-                'vol. 29, no. 2, pp. 59–107, 2010.',
+                'vol. 29, no. 2, pp. 59–107, 2010, doi: https://doi.org/10.1080/07352681003617285.',
     'bock2020': 'C. H. Bock, J. G. A. Barbedo, E. M. Del Ponte, D. Bohnenkamp y A.-K. Mahlein, “From visual estimates '
                 'to fully automated sensor-based measurements of plant disease severity: Status and challenges for '
-                'improving accuracy,” *Phytopathol. Res.*, vol. 2, 2020, Art. no. 9.',
+                'improving accuracy,” *Phytopathol. Res.*, vol. 2, 2020, Art. no. 9, doi: https://doi.org/10.1186/s42483-020-00049-8.',
     'mohanty': 'S. P. Mohanty, D. P. Hughes y M. Salathé, “Using deep learning for image-based plant disease '
-               'detection,” *Front. Plant Sci.*, vol. 7, 2016, Art. no. 1419.',
+               'detection,” *Front. Plant Sci.*, vol. 7, 2016, Art. no. 1419, doi: https://doi.org/10.3389/fpls.2016.01419.',
     'kamilaris': 'A. Kamilaris y F. X. Prenafeta-Boldú, “Deep learning in agriculture: A survey,” *Comput. Electron. '
-                 'Agric.*, vol. 147, pp. 70–90, 2018.',
+                 'Agric.*, vol. 147, pp. 70–90, 2018, doi: https://doi.org/10.1016/j.compag.2018.02.016.',
     'barbedo': 'J. G. A. Barbedo, “Factors influencing the use of deep learning for plant disease recognition,” '
-               '*Biosyst. Eng.*, vol. 172, pp. 84–91, 2018.',
+               '*Biosyst. Eng.*, vol. 172, pp. 84–91, 2018, doi: https://doi.org/10.1016/j.biosystemseng.2018.05.013.',
     'he': 'K. He, G. Gkioxari, P. Dollár y R. Girshick, “Mask R-CNN,” en *Proc. IEEE Int. Conf. Comput. Vis. (ICCV)*, '
-          '2017, pp. 2961–2969.',
+          '2017, pp. 2980–2988, doi: https://doi.org/10.1109/ICCV.2017.322.',
     'bolya': 'D. Bolya, C. Zhou, F. Xiao y Y. J. Lee, “YOLACT: Real-time instance segmentation,” en *Proc. IEEE/CVF '
-             'Int. Conf. Comput. Vis. (ICCV)*, 2019, pp. 9157–9166.',
+             'Int. Conf. Comput. Vis. (ICCV)*, 2019, pp. 9156–9165, doi: https://doi.org/10.1109/ICCV.2019.00925.',
     'redmon': 'J. Redmon, S. Divvala, R. Girshick y A. Farhadi, “You only look once: Unified, real-time object '
-              'detection,” en *Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2016, pp. 779–788.',
+              'detection,” en *Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2016, pp. 779–788, doi: https://doi.org/10.1109/CVPR.2016.91.',
     'yolov8': 'G. Jocher, A. Chaurasia y J. Qiu, “Ultralytics YOLOv8,” 2023. [En línea]. Disponible: '
               'https://github.com/ultralytics/ultralytics',
     'yolo11': 'G. Jocher y J. Qiu, “Ultralytics YOLO11,” 2024. [En línea]. Disponible: '
               'https://github.com/ultralytics/ultralytics',
-    'yolo26': 'Ultralytics, “Ultralytics YOLO26,” 2025. [En línea]. Disponible: https://docs.ultralytics.com/models/yolo26/',
+    'yolo26': 'G. Jocher, J. Qiu, M. Liu, S. Lyu, F. C. Akyon y M. E. Kalfaoglu, “Ultralytics YOLO26: Unified real-time '
+              'end-to-end vision models,” 2026, *arXiv:2606.03748*, doi: https://doi.org/10.48550/arXiv.2606.03748.',
     'onnx': 'ONNX Runtime developers, “ONNX Runtime,” 2021. [En línea]. Disponible: https://onnxruntime.ai',
     'kapoor': 'S. Kapoor y A. Narayanan, “Leakage and the reproducibility crisis in machine-learning-based science,” '
-              '*Patterns*, vol. 4, no. 9, 2023, Art. no. 100804.',
+              '*Patterns*, vol. 4, no. 9, 2023, Art. no. 100804, doi: https://doi.org/10.1016/j.patter.2023.100804.',
     'zauner': 'C. Zauner, “Implementation and benchmarking of perceptual image hash functions,” tesis de maestría, '
-              'Upper Austria Univ. Appl. Sci., Hagenberg, Austria, 2010.',
+              'Upper Austria Univ. Appl. Sci., Hagenberg, Austria, 2010. [En línea]. Disponible: https://www.phash.org/docs/pubs/thesis_zauner.pdf',
     'coco': 'T.-Y. Lin *et al.*, “Microsoft COCO: Common objects in context,” en *Proc. Eur. Conf. Comput. Vis. '
-            '(ECCV)*, 2014, pp. 740–755.',
+            '(ECCV)*, 2014, pp. 740–755, doi: https://doi.org/10.1007/978-3-319-10602-1_48.',
     'lin1989': 'L. I.-K. Lin, “A concordance correlation coefficient to evaluate reproducibility,” *Biometrics*, '
-               'vol. 45, no. 1, pp. 255–268, 1989.',
+               'vol. 45, no. 1, pp. 255–268, 1989, doi: https://doi.org/10.2307/2532051.',
     'bland': 'J. M. Bland y D. G. Altman, “Statistical methods for assessing agreement between two methods of clinical '
-             'measurement,” *Lancet*, vol. 327, no. 8476, pp. 307–310, 1986.',
-    'cohen': 'J. Cohen, “Weighted kappa: Nominal scale agreement with provision for scaled disagreement or partial '
-             'credit,” *Psychol. Bull.*, vol. 70, no. 4, pp. 213–220, 1968.',
+             'measurement,” *Lancet*, vol. 327, no. 8476, pp. 307–310, 1986, doi: https://doi.org/10.1016/S0140-6736(86)90837-8.',
+    'cohen': 'J. Cohen, “Weighted kappa: Nominal scale agreement provision for scaled disagreement or partial '
+             'credit,” *Psychol. Bull.*, vol. 70, no. 4, pp. 213–220, 1968, doi: https://doi.org/10.1037/h0026256.',
     'efron': 'B. Efron y R. J. Tibshirani, *An Introduction to the Bootstrap*. Nueva York, NY, EE. UU.: Chapman & Hall, '
-             '1993.',
+             '1993, doi: https://doi.org/10.1201/9780429246593.',
     'jacob': 'B. Jacob *et al.*, “Quantization and training of neural networks for efficient integer-arithmetic-only '
-             'inference,” en *Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2018, pp. 2704–2713.',
+             'inference,” en *Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)*, 2018, pp. 2704–2713, doi: https://doi.org/10.1109/CVPR.2018.00286.',
 }
 
 # Bloques: ('h1', t) ('h2', t) ('p', t) ('eq',) ('fig', archivo, pie, ancha) ('tab', titulo, cabecera, filas, ancha, nota)
@@ -357,7 +358,7 @@ p('YOLO26n-seg estima la severidad de daños epidérmicos en gulupa con alta con
 
 # ============================================================== utilidades =============================================
 
-TOKEN = re.compile(r'\*\*(.+?)\*\*|\*(.+?)\*|\[@([\w,]+)\]|(https?://[^\s)]+?)(?=[.,;]?(?:\s|$))')
+TOKEN = re.compile(r'\*\*(.+?)\*\*|\*(.+?)\*|\[@([\w,]+)\]|(https?://\S+?)(?=[.,;]?(?:\s|$))')
 ORDEN_REFS = []
 
 
@@ -450,7 +451,7 @@ def latex():
     L = [r'\documentclass[lettersize,journal]{IEEEtran}',
          r'\usepackage[utf8]{inputenc}', r'\usepackage[T1]{fontenc}',
          r'\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}',
-         r'\usepackage{amsmath,amssymb}', r'\usepackage{graphicx}', r'\usepackage{cite}', r'\usepackage{url}',
+         r'\usepackage{amsmath,amssymb}', r'\usepackage{graphicx}', r'\usepackage{cite}', r'\usepackage{url}', r'\usepackage[hidelinks]{hyperref}',
          r'\usepackage{array}', r'\usepackage{stfloats}',
          r'\addto\captionsspanish{\renewcommand{\figurename}{Fig.}\renewcommand{\tablename}{TABLA}}',
          r'\renewcommand{\IEEEkeywordsname}{Términos de indexación}',
@@ -524,6 +525,9 @@ def run(t, b=False, i=False, sz=None, sc=False):
     return f'<w:r>{"<w:rPr>" + rp + "</w:rPr>" if rp else ""}<w:t xml:space="preserve">{escape(t)}</w:t></w:r>'
 
 
+HIPER = []
+
+
 def runs_word(texto, sz=None, b=False):
     out = []
     pz = piezas(texto)
@@ -544,7 +548,10 @@ def runs_word(texto, sz=None, b=False):
         elif t == 'c':
             out.append(run('[' + '], ['.join(str(n) for n in citar(v)) + ']', sz=sz))
         else:
-            out.append(run(v, sz=sz))
+            HIPER.append(v)  # hipervínculo real (relación externa en document.xml.rels)
+            szx = f'<w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/>' if sz else ''
+            out.append(f'<w:hyperlink r:id="rIdLnk{len(HIPER)}" w:history="1"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/>'
+                       f'{szx}</w:rPr><w:t xml:space="preserve">{escape(v)}</w:t></w:r></w:hyperlink>')
     return ''.join(out)
 
 
@@ -705,7 +712,7 @@ def word(salida):
     x.append(f'<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>{run("Referencias")}</w:p>')
     for k in ORDEN_REFS:
         x.append('<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:ind w:left="360" w:hanging="360"/>'
-                 f'<w:jc w:val="both"/></w:pPr>{runs_word(REFS[k], sz=16)}</w:p>')
+                 f'<w:jc w:val="left"/></w:pPr>{runs_word(REFS[k], sz=16)}</w:p>')
     d = d[:cuerpo_ini] + ''.join(x) + sect_final + '</w:body></w:document>'
     open(dpath, 'w', encoding='utf-8').write(d)
 
@@ -714,6 +721,8 @@ def word(salida):
     f = open(fpath, encoding='utf-8').read()
     nota = ''.join('<w:p><w:pPr><w:ind w:firstLine="202"/><w:jc w:val="both"/></w:pPr>' + runs_word(n, sz=16) + '</w:p>'
                    for n in NOTAS)
+    # en la nota al pie el enlace va como texto: sus relaciones vivirían en footnotes.xml.rels
+    nota = re.sub(r'<w:hyperlink [^>]*>(.*?)</w:hyperlink>', lambda m: m.group(1), nota)
     f = re.sub(r'(<w:footnote [^>]*w:id="1"[^>]*>).*?(</w:footnote>)', lambda m: m.group(1) + nota + m.group(2), f, flags=re.S)
     f = re.sub(r'<w:footnote [^>]*w:id="2"[^>]*>.*?</w:footnote>', '', f, flags=re.S)
     open(fpath, 'w', encoding='utf-8').write(f)
@@ -736,6 +745,8 @@ def word(salida):
     r = open(rpath, encoding='utf-8').read()
     rels = ''.join(f'<Relationship Id="{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" '
                    f'Target="media/{nom}"/>' for rid, nom, _ in W.imgs)
+    rels += ''.join(f'<Relationship Id="rIdLnk{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+                    f'relationships/hyperlink" Target="{escape(u)}" TargetMode="External"/>' for i, u in enumerate(HIPER))
     r = r.replace('</Relationships>', rels + '</Relationships>')
     open(rpath, 'w', encoding='utf-8').write(r)
     for _, nom, ruta in W.imgs:

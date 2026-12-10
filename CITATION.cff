@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "GulupaScan: Detection and Severity Quantification of Epidermal Damage in Purple Passion Fruit (Passiflora edulis Sims) Using Dual-Stage YOLO26n-seg ONNX Models"
 message: "Si utilizas este software, los modelos ONNX o la arquitectura móvil en tu investigación, por favor cítalo con los siguientes metadatos."
 type: software
-version: 0.3.0
-date-released: "2026-11-05"
+version: 0.4.0
+date-released: "2026-12-09"
 url: "https://github.com/LCastillo9806/GulupaScan"
 repository-code: "https://github.com/LCastillo9806/GulupaScan"
 license: MIT

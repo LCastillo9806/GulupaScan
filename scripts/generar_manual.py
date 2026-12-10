@@ -2,12 +2,12 @@
 """Generador automatizado de activos visuales ONNX y Manual Técnico/Usuario de GulupaScan.
 
 Ejecuta el pipeline real en cascada (YOLO26n-seg Etapa A 480x480 + Etapa B 640x640)
-sobre la fotografía real de gulupa (`docs/manual/assets/muestra_real_gulupa.jpg`),
+sobre la foto de prueba con mancha de aceite (`docs/fotos_prueba/2_mancha_aceite.jpg`),
 exporta cada etapa intermedia del flujo de visión artificial y construye el panel
 comparativo de las 5 resoluciones de entrada (Baja, Media, Alta, Original y Ultra Alta).
 
 Uso:
-    /opt/anaconda3/bin/python3 scripts/generar_manual.py
+    python scripts/generar_manual.py
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import onnxruntime as ort
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
 ASSETS_DIR = ROOT_DIR / "app/src/main/assets"
 MANUAL_ASSETS = ROOT_DIR / "docs/manual/assets"
-SAMPLE_IMG = MANUAL_ASSETS / "muestra_real_gulupa.jpg"
+SAMPLE_IMG = ROOT_DIR / "docs/fotos_prueba/2_mancha_aceite.jpg"  # la misma foto de las capturas de la app 0.4.0
 
 LADO_FRUTO = 480
 LADO_LESIONES = 640
@@ -32,7 +32,8 @@ CONFIANZA = 0.25
 UMBRAL_MASCARA = 0.5
 MARGEN_RECORTE = 0.10
 HOLGURA_FONDO = 0.004
-LESIONES: dict[int, str] = {1: "Scab", 2: "Anthracnose", 3: "Oil_spot"}
+LESIONES: dict[int, str] = {1: "Antracnosis", 2: "Mancha de aceite", 3: "Rona"}  # orden del modelo v2 (app 0.4.0)
+GRIS = (114, 114, 114)  # fondo del recorte: el mismo con el que se entrenó el modelo de lesiones
 
 RESOLUCIONES = [
     ("low", "Baja (640 px)", 640),
@@ -158,7 +159,7 @@ def generar_activos_onnx() -> dict[str, Any]:
     )
     cv2.imwrite(str(MANUAL_ASSETS / "onnx_02_etapa_a_caja_mascara.jpg"), vis_etapa_a)
 
-    # 3. Recorte centrado con margen 10% y fondo neutro RGB(128,128,128)
+    # 3. Recorte centrado con margen 10% y fondo gris RGB(114,114,114)
     margen = round(MARGEN_RECORTE * max(caja[2] - caja[0], caja[3] - caja[1]))
     izq, arr = max(0, int(caja[0]) - margen), max(0, int(caja[1]) - margen)
     der, aba = min(ancho, int(caja[2]) + margen), min(alto, int(caja[3]) + margen)
@@ -171,7 +172,7 @@ def generar_activos_onnx() -> dict[str, Any]:
     radio = max(1, round(HOLGURA_FONDO * max(w, h)))
     kernel = np.ones((2 * radio + 1, 2 * radio + 1), dtype=np.uint8)
     dentro_dilatado = cv2.dilate(dentro, kernel) > 0
-    recorte[~dentro_dilatado] = (128, 128, 128)
+    recorte[~dentro_dilatado] = GRIS
     cv2.imwrite(str(MANUAL_ASSETS / "onnx_03_recorte_fondo_gris.jpg"), recorte)
 
     # 4. Etapa B: Segmentación de lesiones sobre el recorte (640x640)
@@ -211,7 +212,7 @@ def generar_activos_onnx() -> dict[str, Any]:
         fruto_en_recorte.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
     )
     cv2.drawContours(overlay_rgba, contornos_fruto, -1, (45, 190, 95, 230), 3)
-    # Relleno coral/ámbar de las lesiones de roña (Scab)
+    # Relleno coral/ámbar de las lesiones
     overlay_rgba[lesion_en_recorte] = (40, 90, 245, 165)  # BGRA -> Naranja/Rojo semitransparente
     contornos_lesion, _ = cv2.findContours(
         lesion_en_recorte.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
@@ -230,7 +231,9 @@ def generar_activos_onnx() -> dict[str, Any]:
 
     # Cinta superior con diagnóstico
     cv2.rectangle(resultado_final, (0, 0), (w, 54), (27, 67, 50), -1)
-    texto_diag = f"Rona (Scab): {severidad_total:.2f}% | Escala 8/10 (Alta)"
+    sev_clase = {LESIONES[k]: 100.0 * float(m.sum()) / area_fruto for k, m in por_lesion.items()}
+    dominante = max(sev_clase, key=sev_clase.get)
+    texto_diag = f"{dominante} {sev_clase[dominante]:.1f}% | Severidad total {severidad_total:.1f}%"
     cv2.putText(
         resultado_final,
         texto_diag,
@@ -262,7 +265,7 @@ def generar_activos_onnx() -> dict[str, Any]:
         dentro_c = masc_ra[np.ix_(ys_c, xs_c)].astype(np.uint8)
         rad_c = max(1, round(HOLGURA_FONDO * max(w_c, h_c)))
         ker_c = np.ones((2 * rad_c + 1, 2 * rad_c + 1), dtype=np.uint8)
-        rec_r[~(cv2.dilate(dentro_c, ker_c) > 0)] = (128, 128, 128)
+        rec_r[~(cv2.dilate(dentro_c, ker_c) > 0)] = GRIS
 
         dets_rb, (px_rb, py_rb, esc_rb), _ = predecir(sesion_b, rec_r, LADO_LESIONES)
         fr_b = np.zeros(forma, dtype=bool)
@@ -321,7 +324,7 @@ def generar_activos_onnx() -> dict[str, Any]:
         )
         cv2.putText(
             card,
-            f"Severidad Rona: {sev_r:.2f}% (Conf {conf_r*100:.1f}%)",
+            f"Severidad: {sev_r:.2f}% (fruto {conf_r*100:.1f}%)",
             (12, 385),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.46,
@@ -338,7 +341,8 @@ def generar_activos_onnx() -> dict[str, Any]:
         "foto_muestra": str(SAMPLE_IMG.relative_to(ROOT_DIR)),
         "dimensiones_originales": f"{ancho}x{alto}",
         "confianza_fruto_pct": round(conf_fruto * 100, 2),
-        "severidad_rona_pct": round(severidad_total, 2),
+        "severidad_total_pct": round(severidad_total, 2),
+        "severidad_por_clase_pct": {k: round(v, 2) for k, v in sev_clase.items()},
         "recorte_fruto_px": f"{w}x{h}",
         "area_fruto_px_640": area_fruto,
         "area_lesion_px_640": int(union_b.sum()),

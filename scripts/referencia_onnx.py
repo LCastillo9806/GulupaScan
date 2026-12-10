@@ -45,7 +45,9 @@ UMBRAL_MASCARA = 0.5
 MARGEN_RECORTE = 0.10
 HOLGURA_FONDO = 0.004
 UMBRAL_SANO = 0.5
-LESIONES: dict[int, str] = {1: "Scab", 2: "Anthracnose", 3: "Oil_spot"}
+LESIONES: dict[int, str] = {1: "Anthracnose", 2: "Oil_spot", 3: "Scab"}  # orden del modelo v2 (app 0.4.0)
+GRIS = (114, 114, 114)  # fondo del recorte, el mismo del entrenamiento del modelo de lesiones
+CONFIANZA_PLAN_B = 0.5  # plan B: confianza mínima del fruto cuando el Modelo B ve la foto completa
 
 
 def preparar_foto(ruta: str | pathlib.Path, lado_maximo: int = 2048) -> np.ndarray:
@@ -122,7 +124,15 @@ def analizar(
     dets, (px, py, escala) = predecir(modelo_a, foto, LADO_FRUTO)
     frutos = [d for d in dets if d[0] == 0]
     if not frutos:
-        return {"fruto": False}
+        # Plan B (igual que la app): el Modelo B analiza la foto completa
+        dets_b, _ = predecir(modelo_b, foto, LADO_LESIONES)
+        conf_b = max((c for k, c, _, _ in dets_b if k == 0), default=0.0)
+        if conf_b < CONFIANZA_PLAN_B:
+            return {"fruto": False}
+        res = severidad_b(dets_b)
+        res.update({"plan_b": True, "confianza_fruto": round(conf_b, 3),
+                    "resolucion_foto_px": [int(foto.shape[1]), int(foto.shape[0])]})
+        return res
 
     _, conf_fruto, caja, mascara = max(frutos, key=lambda d: d[1])
     margen = round(MARGEN_RECORTE * max(caja[2] - caja[0], caja[3] - caja[1]))
@@ -138,9 +148,19 @@ def analizar(
     radio = max(1, round(HOLGURA_FONDO * max(w, h)))
     kernel = np.ones((2 * radio + 1, 2 * radio + 1), dtype=np.uint8)
     dentro_dilatado = cv2.dilate(dentro, kernel) > 0
-    recorte[~dentro_dilatado] = (128, 128, 128)
+    recorte[~dentro_dilatado] = GRIS
 
     dets_b, _ = predecir(modelo_b, recorte, LADO_LESIONES)
+    res = severidad_b(dets_b)
+    if res["fruto"]:
+        res.update({"plan_b": False, "confianza_fruto": round(conf_fruto, 3),
+                    "resolucion_foto_px": [int(foto.shape[1]), int(foto.shape[0])],
+                    "lado_recorte_px": int(max(w, h))})
+    return res
+
+
+def severidad_b(dets_b: list[tuple[int, float, list[float], np.ndarray]]) -> dict[str, Any]:
+    """Severidad total y por lesión a partir de las detecciones del Modelo B."""
     forma = (LADO_LESIONES, LADO_LESIONES)
     fruto = np.zeros(forma, dtype=bool)
     por_lesion: dict[int, np.ndarray] = {k: np.zeros(forma, dtype=bool) for k in LESIONES}
@@ -170,9 +190,6 @@ def analizar(
         "clase": "Healthy" if severidad < UMBRAL_SANO else top,
         "severidad_total": round(severidad, 2),
         "por_lesion": por_clase,
-        "confianza_fruto": round(conf_fruto, 3),
-        "resolucion_foto_px": [ int(foto.shape[1]), int(foto.shape[0]) ],
-        "lado_recorte_px": int(max(w, h)),
     }
 
 
