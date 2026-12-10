@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GulupaScan · Severidad de daños en gulupa medida en el teléfono</title>
+<meta name="author" content="Luis Alberto Castillo Sanabria">
+<link rel="icon" href="@@IMG:logo@@">
+<style>
+:root{
+  --bg:#160B1C; --ink:#F6EEF8; --ink2:#CDBFD3; --ink3:#9A8AA2; --line:rgba(255,255,255,.12);
+  --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09);
+  --sano:#16A864; --antr:#A262F5; --mancha:#EE5C3B; --rona:#3E9BF0;
+  --nuevo:#7C5CFF; --viejo:#D68A1C; --resto:#E05A8C;
+  --amarillo:#FEDC7A; --ciruela:#5D2741; --verde:#00A85A; --morado:#9034BD;
+  --c1:#6A1B7A; --c2:#0B6B45; --c3:#9A3A12; --s:1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--amarillo)}
+/* ---------- fondo vivo ---------- */
+.fondo{position:fixed;inset:0;overflow:hidden;z-index:0}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;transition:background 1.2s ease}
+.blob.b1{width:60vmax;height:60vmax;left:-15vmax;top:-20vmax;background:var(--c1);animation:flota 22s ease-in-out infinite}
+.blob.b2{width:50vmax;height:50vmax;right:-18vmax;bottom:-22vmax;background:var(--c2);animation:flota 26s ease-in-out infinite reverse}
+.blob.b3{width:34vmax;height:34vmax;left:45%;top:55%;background:var(--c3);opacity:.35;animation:flota 30s ease-in-out infinite}
+@keyframes flota{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(6vmax,4vmax) scale(1.08)}66%{transform:translate(-4vmax,6vmax) scale(.94)}}
+.grano{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.07;
+  background-image:radial-gradient(rgba(255,255,255,.8) 1px,transparent 1px);background-size:4px 4px}
+/* ---------- escenario 16:9 ---------- */
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;z-index:2;
+  transform:translate(-50%,-50%) scale(var(--s));transform-origin:center}
+.slide{position:absolute;inset:0;padding:70px 96px 96px;visibility:hidden;opacity:0;
+  transition:opacity .6s ease,visibility 0s linear .6s}
+.slide.active{visibility:visible;opacity:1;transition:opacity .6s ease}
+/* entradas en cascada */
+.a{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1);
+  transition-delay:calc(var(--i,0) * 110ms + 120ms)}
+.a.l{transform:translateX(-60px)} .a.r{transform:translateX(60px)} .a.z{transform:scale(.85)}
+.active .a{opacity:1;transform:none}
+/* ---------- tipografía ---------- */
+.kicker{display:inline-flex;align-items:center;gap:10px;font-size:20px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--amarillo);font-weight:700}
+.kicker::before{content:"";width:34px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--amarillo),var(--resto))}
+h1{font-size:150px;line-height:.95;font-weight:900;letter-spacing:-.04em}
+h2{font-size:60px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin-top:14px;max-width:1300px}
+.grad{background:linear-gradient(100deg,#FEDC7A 0%,#FF8A65 35%,#C77DFF 70%,#5CE1A6 100%);background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:brillo 8s ease-in-out infinite}
+@keyframes brillo{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.lead{font-size:30px;line-height:1.4;color:var(--ink2);max-width:1000px}
+.p{font-size:24px;line-height:1.45;color:var(--ink2)}
+.small{font-size:18px;color:var(--ink3);line-height:1.4}
+.cita{font-size:18px;color:var(--ink3);font-style:normal}
+.cita b{color:var(--ink2);font-weight:600}
+/* ---------- tarjetas bento ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:30px 32px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:relative;overflow:hidden;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),background .35s,border-color .35s,box-shadow .35s}
+.card:hover{transform:translateY(-6px);background:var(--card2);border-color:rgba(255,255,255,.25);
+  box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.card .t{font-size:30px;font-weight:800;margin-bottom:10px;line-height:1.15}
+.card .p{font-size:22px}
+.card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(400px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.10),transparent 40%);transition:opacity .3s}
+.card:hover::after{opacity:1}
+.bento{display:grid;gap:22px}
+.icono{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;margin-bottom:18px;
+  background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.04));border:1px solid var(--line)}
+.icono svg{width:32px;height:32px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ---------- números ---------- */
+.big{font-size:96px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mid{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.unit{font-size:.45em;font-weight:700;color:var(--ink2);margin-left:6px;letter-spacing:0}
+.lbl{font-size:20px;color:var(--ink2);margin-top:10px;line-height:1.35}
+/* ---------- barras ---------- */
+.chart{display:flex;flex-direction:column;gap:14px}
+.row{display:grid;grid-template-columns:var(--lw,220px) 1fr;align-items:center;gap:18px}
+.row .nm{font-size:21px;color:var(--ink2);text-align:right;white-space:nowrap}
+.row.hi .nm{color:var(--ink);font-weight:800}
+.track{position:relative;height:var(--bh,30px)}
+.fill{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:0 6px 6px 0;background:var(--col,#6b5a74);
+  transform:scaleX(0);transform-origin:left;transition:transform 1.3s cubic-bezier(.2,.8,.2,1);
+  transition-delay:calc(var(--i,0) * 90ms + 300ms);cursor:default}
+.active .fill{transform:scaleX(var(--v))}
+.val{position:absolute;top:50%;left:calc(var(--v) * 100% + 12px);transform:translateY(-50%);font-size:21px;font-weight:700;
+  opacity:0;transition:opacity .6s;transition-delay:calc(var(--i,0) * 90ms + 1100ms);white-space:nowrap;font-variant-numeric:tabular-nums}
+.active .val{opacity:1}
+.val.in{left:calc(var(--v) * 100% - 14px);transform:translate(-100%,-50%);color:#fff}
+.val.in.osc{color:#160B1C}
+.fill:hover{filter:brightness(1.18)}
+.eje{display:grid;grid-template-columns:var(--lw,220px) 1fr;gap:18px;font-size:16px;color:var(--ink3)}
+.eje .ticks{position:relative;height:28px;border-top:1px solid var(--line)}
+.eje .ticks span{position:absolute;top:6px;transform:translateX(-50%)}
+.eje .ticks span:first-child{transform:none}
+.stack{position:absolute;inset:0;display:flex;gap:2px}
+.stack .seg{height:100%;transform:scaleX(0);transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.8,.2,1);
+  transition-delay:calc(var(--i,0) * 120ms + 300ms)}
+.active .stack .seg{transform:scaleX(1)}
+.stack .seg:last-child{border-radius:0 6px 6px 0}
+.leyenda{display:flex;gap:26px;flex-wrap:wrap;font-size:19px;color:var(--ink2)}
+.leyenda span{display:inline-flex;align-items:center;gap:9px}
+.leyenda i{width:16px;height:16px;border-radius:5px;display:inline-block}
+/* ---------- anillos ---------- */
+.ring{position:relative;width:var(--rs,230px);height:var(--rs,230px)}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .tr{fill:none;stroke:rgba(255,255,255,.1);stroke-width:12}
+.ring .pr{fill:none;stroke:var(--col,var(--nuevo));stroke-width:12;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;
+  transition:stroke-dashoffset 1.8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0) * 150ms + 300ms)}
+.active .ring .pr{stroke-dashoffset:calc(100 - var(--v) * 100)}
+.ring .in{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .in .mid{font-size:52px}
+/* dona de composición */
+.dona .seg{fill:none;stroke-width:22;stroke-dasharray:0 100;stroke-dashoffset:calc(-1 * var(--o));
+  transition:stroke-dasharray 1.6s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0) * 200ms + 300ms)}
+.active .dona .seg{stroke-dasharray:var(--v) calc(100 - var(--v))}
+/* ---------- figuras ---------- */
+.fig{border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line);cursor:zoom-in;position:relative;
+  transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.fig img{display:block;width:100%;height:100%;object-fit:contain}
+.fig:hover{transform:scale(1.02);box-shadow:0 30px 70px rgba(0,0,0,.45)}
+.fig .pie{position:absolute;left:12px;bottom:12px;background:rgba(22,11,28,.82);color:var(--ink);font-size:16px;
+  padding:6px 12px;border-radius:10px}
+.foto{border-radius:26px;overflow:hidden;position:relative;cursor:zoom-in;border:1px solid var(--line);
+  transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s}
+.foto img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.foto:hover{transform:translateY(-8px);box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.foto:hover img{transform:scale(1.08)}
+.etq{position:absolute;left:16px;bottom:16px;right:16px;display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;
+  background:rgba(22,11,28,.78);backdrop-filter:blur(6px);padding:10px 14px;border-radius:14px}
+.etq i{width:14px;height:14px;border-radius:50%;flex:none}
+.etq small{font-weight:500;color:var(--ink2);font-size:17px;margin-left:auto;font-style:italic}
+/* ---------- ilustración portada ---------- */
+.gulupa{position:absolute;right:60px;top:140px;width:580px;height:580px}
+.gulupa .orb{transform-origin:200px 200px;animation:gira 40s linear infinite}
+.gulupa .orb2{transform-origin:200px 200px;animation:gira 26s linear infinite reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+.gulupa .fruto{animation:respira 6s ease-in-out infinite;transform-origin:200px 215px}
+@keyframes respira{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.gulupa .hoja{transform-origin:200px 80px;animation:mece 5s ease-in-out infinite}
+@keyframes mece{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+.gulupa .mancha{animation:late 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes late{0%,100%{opacity:.95;transform:scale(1)}50%{opacity:.55;transform:scale(1.25)}}
+.gulupa .scan{animation:barre 4.5s ease-in-out infinite}
+@keyframes barre{0%{transform:translateY(-150px)}50%{transform:translateY(150px)}100%{transform:translateY(-150px)}}
+/* ---------- flujo de la app ---------- */
+.flujo{display:grid;grid-template-columns:repeat(5,1fr);gap:46px;align-items:start;margin-top:46px}
+.paso{position:relative}
+.paso .foto{aspect-ratio:3/4}
+.paso .n{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:22px;
+  background:linear-gradient(135deg,var(--nuevo),var(--resto));margin:-23px auto 0;position:relative;z-index:2;border:3px solid var(--bg)}
+.paso .t{text-align:center;font-size:23px;font-weight:800;margin-top:12px}
+.paso .p{text-align:center;font-size:18px;margin-top:6px}
+.flecha{position:absolute;top:38%;right:-44px;width:42px;height:20px}
+.flecha path{stroke:var(--amarillo);stroke-width:3;fill:none;stroke-dasharray:6 6;animation:corre 1s linear infinite}
+@keyframes corre{to{stroke-dashoffset:-12}}
+/* ---------- teléfonos ---------- */
+.tel{width:196px;border-radius:34px;padding:9px;background:linear-gradient(160deg,#3a2a42,#120a17);
+  box-shadow:0 30px 60px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.12);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.tel img{width:100%;display:block;border-radius:26px}
+.tel:hover{transform:translateY(-14px) rotate(0deg)!important}
+.flota{animation:sube 6s ease-in-out infinite}
+@keyframes sube{0%,100%{translate:0 0}50%{translate:0 -14px}}
+/* ---------- escala de severidad ---------- */
+.escala{display:grid;grid-template-columns:1fr 2fr 2fr 2.4fr;gap:6px;margin-top:20px}
+.escala div{height:86px;border-radius:14px;display:flex;flex-direction:column;justify-content:center;padding:0 20px;
+  font-weight:800;font-size:24px;color:#160B1C;transform:scaleY(0);transform-origin:bottom;
+  transition:transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*140ms + 500ms)}
+.escala div small{font-weight:600;font-size:17px;opacity:.85}
+.active .escala div{transform:scaleY(1)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:54px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.frac{display:inline-flex;flex-direction:column;align-items:center}
+.frac span:first-child{border-bottom:3px solid var(--ink);padding:0 12px 6px}
+.frac span:last-child{padding-top:6px}
+/* ---------- referencias ---------- */
+.refs{columns:2;column-gap:56px;font-size:18.5px;line-height:1.42;color:var(--ink2)}
+.refs p{break-inside:avoid;margin-bottom:12px;padding-left:28px;text-indent:-28px}
+.refs a{color:#9FD4FF;word-break:break-all;text-decoration:none;border-bottom:1px dotted rgba(159,212,255,.5)}
+.refs a:hover{color:var(--amarillo)}
+/* ---------- navegación ---------- */
+.barra{position:fixed;left:0;top:0;height:4px;z-index:20;background:linear-gradient(90deg,var(--amarillo),var(--resto),var(--nuevo),var(--sano));
+  transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;
+  background:rgba(22,11,28,.6);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:8px 12px}
+.nav button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+  transition:background .25s,transform .25s}
+.nav button:hover{background:rgba(255,255,255,.14);transform:scale(1.1)}
+.nav button:focus-visible{outline:2px solid var(--amarillo)}
+.nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.puntos{display:flex;gap:7px}
+.puntos i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.28);cursor:pointer;transition:all .35s}
+.puntos i:hover{background:rgba(255,255,255,.6)}
+.puntos i.on{width:28px;background:var(--amarillo)}
+.cont{font-size:15px;color:var(--ink2);min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+#tip{position:fixed;z-index:40;pointer-events:none;background:#fff;color:#160B1C;font-size:15px;font-weight:600;padding:8px 12px;
+  border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s;max-width:320px}
+#tip.on{opacity:1;transform:none}
+#lupa{position:fixed;inset:0;z-index:50;background:rgba(10,4,14,.92);display:none;place-items:center;cursor:zoom-out;padding:3vmin}
+#lupa.on{display:grid;animation:aparece .3s ease}
+#lupa img{max-width:100%;max-height:100%;border-radius:14px;background:#fff;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+@keyframes aparece{from{opacity:0}to{opacity:1}}
+.pista{position:absolute;bottom:110px;left:96px;font-size:18px;color:var(--ink3);display:flex;gap:10px;align-items:center}
+kbd{font-family:inherit;font-size:15px;border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;padding:2px 9px;color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important;transition-delay:0ms!important}}
+</style>
+</head>
+<body>
+<div class="fondo"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="grano"></div>
+<div class="barra" id="barra"></div>
+
+<main class="stage" id="stage">
+
+<!-- 1 · Portada -->
+<section class="slide" data-c="#6A1B7A,#0B6B45,#9A3A12">
+  <div class="a" style="--i:0;display:flex;align-items:center;gap:16px">
+    <img src="@@IMG:logo@@" alt="" style="width:64px;height:64px;border-radius:16px">
+    <span class="kicker">Tesis de maestría · Universidad Nacional de Colombia</span>
+  </div>
+  <h1 class="a" style="--i:1;margin-top:60px"><span class="grad">GulupaScan</span></h1>
+  <p class="lead a" style="--i:2;margin-top:34px;max-width:780px">La severidad de los daños de la gulupa, medida dentro del teléfono y sin conexión con segmentación de instancias YOLO26.</p>
+  <div class="a" style="--i:3;margin-top:56px;display:flex;gap:18px;align-items:center">
+    <div style="width:6px;height:64px;border-radius:6px;background:linear-gradient(var(--amarillo),var(--resto))"></div>
+    <div><div style="font-size:28px;font-weight:800">Luis Alberto Castillo Sanabria</div>
+      <div class="small" style="margin-top:4px">Facultad de Ciencias Agrarias · 2026</div></div>
+  </div>
+  <svg class="gulupa a z" style="--i:2" viewBox="0 0 400 400" aria-hidden="true">
+    <defs>
+      <radialGradient id="gFruto" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#B05BC4"/><stop offset=".55" stop-color="#5D2741"/><stop offset="1" stop-color="#2A0E24"/></radialGradient>
+      <linearGradient id="gHoja" x1="0" x2="1"><stop offset="0" stop-color="#00A85A"/><stop offset="1" stop-color="#005828"/></linearGradient>
+      <linearGradient id="gScan" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FEDC7A" stop-opacity="0"/><stop offset=".5" stop-color="#FEDC7A" stop-opacity=".85"/><stop offset="1" stop-color="#FEDC7A" stop-opacity="0"/></linearGradient>
+      <clipPath id="cFruto"><circle cx="200" cy="215" r="130"/></clipPath>
+    </defs>
+    <g class="orb"><ellipse cx="200" cy="200" rx="190" ry="190" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="3 10"/>
+      <circle cx="390" cy="200" r="7" fill="#3E9BF0"/><circle cx="10" cy="200" r="5" fill="#EE5C3B"/></g>
+    <g class="orb2"><circle cx="200" cy="200" r="165" fill="none" stroke="rgba(254,220,122,.25)" stroke-dasharray="1 14" stroke-width="3"/>
+      <circle cx="200" cy="35" r="6" fill="#A262F5"/><circle cx="200" cy="365" r="5" fill="#16A864"/></g>
+    <g class="fruto">
+      <g class="hoja"><path d="M200 92 C 205 70, 212 60, 222 52" stroke="#3E6B2A" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M214 62 C 250 30, 300 40, 318 62 C 290 84, 246 88, 214 62 Z" fill="url(#gHoja)"/>
+        <path d="M218 62 C 250 56, 285 58, 312 62" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/></g>
+      <circle cx="200" cy="215" r="130" fill="url(#gFruto)"/>
+      <g clip-path="url(#cFruto)">
+        <circle class="mancha" cx="150" cy="250" r="22" fill="#A262F5" opacity=".9" style="animation-delay:0s"/>
+        <circle class="mancha" cx="250" cy="180" r="15" fill="#EE5C3B" style="animation-delay:.8s"/>
+        <circle class="mancha" cx="235" cy="275" r="7" fill="#3E9BF0" style="animation-delay:1.4s"/>
+        <circle class="mancha" cx="272" cy="248" r="5" fill="#3E9BF0" style="animation-delay:2s"/>
+        <circle class="mancha" cx="190" cy="300" r="5" fill="#3E9BF0" style="animation-delay:.4s"/>
+        <rect class="scan" x="60" y="200" width="280" height="30" fill="url(#gScan)"/>
+      </g>
+      <ellipse cx="150" cy="150" rx="40" ry="22" fill="rgba(255,255,255,.22)" transform="rotate(-30 150 150)"/>
+      <circle cx="200" cy="215" r="138" fill="none" stroke="#FEDC7A" stroke-width="2" stroke-dasharray="14 10" opacity=".7"/>
+    </g>
+  </svg>
+  <div class="pista a" style="--i:5"><kbd>←</kbd><kbd>→</kbd> rueda del ratón o botones para avanzar · clic en una imagen para ampliarla</div>
+</section>
+
+<!-- 2 · Problema -->
+<section class="slide" data-c="#5D2741,#3A1F6B,#8A3A1A">
+  <span class="kicker a" style="--i:0">El problema</span>
+  <h2 class="a" style="--i:1">El precio de la gulupa depende de su cáscara, pero el daño <span class="grad">se mide a ojo</span>.</h2>
+  <div class="bento" style="grid-template-columns:1.25fr 1fr 1fr;margin-top:56px;height:440px">
+    <div class="card a" style="--i:2;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(140deg,rgba(144,52,189,.35),rgba(93,39,65,.25))">
+      <svg viewBox="0 0 220 120" style="width:260px" aria-hidden="true">
+        <path d="M10 60 Q110 -10 210 60 Q110 130 10 60 Z" fill="none" stroke="#F6EEF8" stroke-width="5"/>
+        <circle cx="110" cy="60" r="30" fill="#A262F5"><animate attributeName="r" values="30;24;30" dur="3s" repeatCount="indefinite"/></circle>
+        <circle cx="110" cy="60" r="12" fill="#160B1C"/><circle cx="118" cy="52" r="5" fill="#fff"/>
+      </svg>
+      <div><div class="t">Inspección visual</div><p class="p">La severidad, el porcentaje de cáscara afectada, se estima mirando el fruto.</p></div>
+    </div>
+    <div class="card a" style="--i:3">
+      <div class="icono"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div>
+      <div class="t">Poca repetibilidad</div><p class="p">Dos evaluadores dan valores distintos al mismo fruto.</p>
+      <p class="cita" style="margin-top:22px">(Bock et al., 2010, 2020)</p>
+    </div>
+    <div class="card a" style="--i:4">
+      <div class="icono"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 4v16"/></svg></div>
+      <div class="t">Clasificar no basta</div><p class="p">Medir severidad exige separar fruto, tejido sano y cada lesión píxel a píxel.</p>
+      <p class="cita" style="margin-top:22px">(Mohanty et al., 2016; Barbedo, 2018)</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Los tres daños -->
+<section class="slide" data-c="#3A1F6B,#7A2A1A,#0B4F7A">
+  <span class="kicker a" style="--i:0">Qué se mide</span>
+  <h2 class="a" style="--i:1">Tres daños epidérmicos y el fruto sano.</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:44px;height:560px">
+    <div class="foto a" style="--i:2" data-zoom><img src="@@IMG:antracnosis@@" alt="Gulupa con antracnosis"><div class="etq"><i style="background:var(--antr)"></i>Antracnosis</div></div>
+    <div class="foto a" style="--i:3" data-zoom><img src="@@IMG:mancha@@" alt="Gulupa con mancha de aceite"><div class="etq"><i style="background:var(--mancha)"></i>Mancha de aceite</div></div>
+    <div class="foto a" style="--i:4" data-zoom><img src="@@IMG:rona@@" alt="Gulupa con roña"><div class="etq"><i style="background:var(--rona)"></i>Roña</div></div>
+    <div class="foto a" style="--i:5" data-zoom><img src="@@IMG:sano@@" alt="Gulupa sana"><div class="etq"><i style="background:var(--sano)"></i>Sano</div></div>
+  </div>
+</section>
+
+<!-- 4 · Objetivo y aportes -->
+<section class="slide" data-c="#0B6B45,#5D2741,#3A1F6B">
+  <span class="kicker a" style="--i:0">Objetivo</span>
+  <h2 class="a" style="--i:1">Elegir un modelo de segmentación y llevarlo <span class="grad">al teléfono</span>.</h2>
+  <div class="bento" style="grid-template-columns:repeat(4,1fr);margin-top:60px">
+    <div class="card a" style="--i:2"><div class="mid" style="color:var(--amarillo)"><span class="num" data-to="883">0</span></div>
+      <div class="t" style="margin-top:16px">Imágenes</div><p class="p">Anotadas a mano y sin fuga entre particiones.</p></div>
+    <div class="card a" style="--i:3"><div class="mid" style="color:#C9A8FF"><span class="num" data-to="7">0</span></div>
+      <div class="t" style="margin-top:16px">Configuraciones</div><p class="p">YOLO26, YOLO11 y YOLOv8 nano y small, y una cadena de dos etapas.</p></div>
+    <div class="card a" style="--i:4"><div class="mid" style="color:#FF9D85"><span class="num" data-to="4">0</span></div>
+      <div class="t" style="margin-top:16px">Métricas de severidad</div><p class="p">CCC, MAE, Bland–Altman y κ ponderado frente a la anotación.</p></div>
+    <div class="card a" style="--i:5"><div class="mid" style="color:#7FE0B0"><span class="num" data-to="2">0</span></div>
+      <div class="t" style="margin-top:16px">Plataformas</div><p class="p">Android e iOS, con los mismos modelos y sin conexión.</p></div>
+  </div>
+  <p class="cita a" style="--i:6;margin-top:34px">Familia YOLO: Redmon et al. (2016); Jocher et al. (2023, 2026); Jocher y Qiu (2024).</p>
+</section>
+
+<!-- 5 · Datos -->
+<section class="slide" data-c="#3A1F6B,#0B6B45,#0B4F7A">
+  <span class="kicker a" style="--i:0">Los datos</span>
+  <h2 class="a" style="--i:1">883 fotos, 886 frutos y una partición <span class="grad">sin fuga</span>.</h2>
+  <div class="bento" style="grid-template-columns:1.25fr 1fr;margin-top:40px;height:560px">
+    <div class="card a" style="--i:2;display:flex;flex-direction:column;gap:26px">
+      <div class="t">Partición de las imágenes</div>
+      <div class="track" style="--bh:64px">
+        <div class="stack">
+          <div class="seg" style="--i:0;flex:690;background:var(--nuevo)" data-tip="Entrenamiento: 690 imágenes (78 %)"></div>
+          <div class="seg" style="--i:1;flex:84;background:var(--viejo)" data-tip="Validación: 84 imágenes (10 %)"></div>
+          <div class="seg" style="--i:2;flex:109;background:var(--resto)" data-tip="Prueba: 109 imágenes (12 %)"></div>
+        </div>
+      </div>
+      <div class="leyenda"><span><i style="background:var(--nuevo)"></i>Entrenamiento 690</span><span><i style="background:var(--viejo)"></i>Validación 84</span><span><i style="background:var(--resto)"></i>Prueba 109</span></div>
+      <div style="display:flex;gap:40px;margin-top:auto;align-items:flex-end">
+        <div><div class="mid"><span class="num" data-to="54">0</span></div><div class="lbl">grupos de ráfagas movidos completos<br>a entrenamiento</div></div>
+        <div><div class="mid"><span class="num" data-to="12">0</span></div><div class="lbl">distancia máxima de hash<br>perceptual por grupo</div></div>
+      </div>
+      <p class="cita">Control de fuga: Kapoor y Narayanan (2023); hash perceptual: Zauner (2010).</p>
+    </div>
+    <div class="card a" style="--i:3;display:flex;flex-direction:column;align-items:center">
+      <div class="t" style="align-self:flex-start">¿De qué está hecho el área del fruto?</div>
+      <div style="position:relative;width:300px;height:300px;margin-top:14px">
+        <svg class="dona" viewBox="0 0 120 120" style="width:100%;height:100%;transform:rotate(-90deg)">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="22"/>
+          <circle class="seg" pathLength="100" cx="60" cy="60" r="46" style="--i:0;--v:81.9;--o:0;stroke:var(--sano)" data-tip="Tejido sano: 82,3 %"/>
+          <circle class="seg" pathLength="100" cx="60" cy="60" r="46" style="--i:1;--v:9.3;--o:82.3;stroke:var(--antr)" data-tip="Antracnosis: 9,7 %"/>
+          <circle class="seg" pathLength="100" cx="60" cy="60" r="46" style="--i:2;--v:6.5;--o:92;stroke:var(--mancha)" data-tip="Mancha de aceite: 6,9 %"/>
+          <circle class="seg" pathLength="100" cx="60" cy="60" r="46" style="--i:3;--v:0.9;--o:98.9;stroke:var(--rona)" data-tip="Roña: 1,1 %"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center">
+          <div><div class="mid" style="font-size:56px"><span class="num" data-to="82.3" data-dec="1">0</span><span class="unit">%</span></div><div class="small">tejido sano</div></div>
+        </div>
+      </div>
+      <div class="leyenda" style="margin-top:22px;justify-content:center;font-size:18px;gap:18px">
+        <span><i style="background:var(--antr)"></i>Antracnosis 9,7 %</span><span><i style="background:var(--mancha)"></i>Mancha 6,9 %</span><span><i style="background:var(--rona)"></i>Roña 1,1 %</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · Definición de severidad -->
+<section class="slide" data-c="#5D2741,#0B6B45,#9A3A12">
+  <span class="kicker a" style="--i:0">La medida</span>
+  <h2 class="a" style="--i:1">La severidad es un cociente de áreas: <span class="grad">lesión sobre fruto</span>.</h2>
+  <div class="card a" style="--i:2;margin-top:44px;padding:40px 48px">
+    <div class="formula">
+      <span style="font-style:italic">S</span><span>=</span><span>100 ×</span>
+      <span class="frac"><span>|(<i style="color:var(--antr)">L</i><sub>a</sub> ∪ <i style="color:var(--mancha)">L</i><sub>m</sub> ∪ <i style="color:var(--rona)">L</i><sub>r</sub>) ∩ <i style="color:var(--sano)">F</i>|</span><span>|<i style="color:var(--sano)">F</i>|</span></span>
+      <span class="p" style="font-family:'Segoe UI',system-ui,sans-serif;font-size:22px;max-width:520px;margin-left:30px">F es la máscara del fruto; L<sub>a</sub>, L<sub>m</sub> y L<sub>r</sub>, las de antracnosis, mancha de aceite y roña.</span>
+    </div>
+  </div>
+  <div class="a" style="--i:3;margin-top:44px">
+    <div class="t" style="font-size:28px;font-weight:800">Categoría comercial según la severidad total</div>
+    <div class="escala">
+      <div style="--i:0;background:#5CE1A6">Sano<small>&lt; 0,5 %</small></div>
+      <div style="--i:1;background:#FEDC7A">Categoría I<small>&lt; 10 %</small></div>
+      <div style="--i:2;background:#FFB06B">Categoría II<small>10 – 30 %</small></div>
+      <div style="--i:3;background:#FF7A8A">Descarte<small>≥ 30 %</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Siete modelos -->
+<section class="slide" data-c="#3A1F6B,#5D2741,#0B4F7A">
+  <span class="kicker a" style="--i:0">Comparación</span>
+  <h2 class="a" style="--i:1">Siete modelos casi empatados en precisión, pero <span class="grad">muy distintos en costo</span>.</h2>
+  <div class="bento" style="grid-template-columns:1fr 1fr;margin-top:40px">
+    <div class="card a" style="--i:2">
+      <div class="t">mAP50-95 de lesiones <span class="small">(más es mejor)</span></div>
+      <div class="chart" style="--lw:150px;margin-top:20px">
+        <div class="row hi"><span class="nm">YOLO26n</span><div class="track"><div class="fill" style="--i:0;--v:.891;--col:var(--nuevo)" data-tip="YOLO26n-seg: 0,312"></div><span class="val" style="--i:0;--v:.891">0,312</span></div></div>
+        <div class="row"><span class="nm">YOLO26s</span><div class="track"><div class="fill" style="--i:1;--v:.880" data-tip="YOLO26s-seg: 0,308"></div><span class="val" style="--i:1;--v:.880">0,308</span></div></div>
+        <div class="row"><span class="nm">Dos etapas</span><div class="track"><div class="fill" style="--i:2;--v:.880" data-tip="Dos etapas: 0,308"></div><span class="val" style="--i:2;--v:.880">0,308</span></div></div>
+        <div class="row"><span class="nm">YOLOv8s</span><div class="track"><div class="fill" style="--i:3;--v:.869" data-tip="YOLOv8s-seg: 0,304"></div><span class="val" style="--i:3;--v:.869">0,304</span></div></div>
+        <div class="row"><span class="nm">YOLOv8n</span><div class="track"><div class="fill" style="--i:4;--v:.854" data-tip="YOLOv8n-seg: 0,299"></div><span class="val" style="--i:4;--v:.854">0,299</span></div></div>
+        <div class="row"><span class="nm">YOLO11s</span><div class="track"><div class="fill" style="--i:5;--v:.843" data-tip="YOLO11s-seg: 0,295"></div><span class="val" style="--i:5;--v:.843">0,295</span></div></div>
+        <div class="row"><span class="nm">YOLO11n</span><div class="track"><div class="fill" style="--i:6;--v:.800" data-tip="YOLO11n-seg: 0,280"></div><span class="val" style="--i:6;--v:.800">0,280</span></div></div>
+        <div class="eje"><span></span><div class="ticks" data-max="0.35" data-step="0.1"></div></div>
+      </div>
+    </div>
+    <div class="card a" style="--i:3">
+      <div class="t">Latencia ONNX en CPU, ms <span class="small">(menos es mejor)</span></div>
+      <div class="chart" style="--lw:150px;margin-top:20px">
+        <div class="row hi"><span class="nm">YOLO26n</span><div class="track"><div class="fill" style="--i:0;--v:.092;--col:var(--nuevo)" data-tip="YOLO26n-seg: 60 ms"></div><span class="val" style="--i:0;--v:.092">60</span></div></div>
+        <div class="row"><span class="nm">YOLO26s</span><div class="track"><div class="fill" style="--i:1;--v:.302" data-tip="YOLO26s-seg: 196 ms"></div><span class="val" style="--i:1;--v:.302">196</span></div></div>
+        <div class="row"><span class="nm">Dos etapas</span><div class="track"><div class="fill" style="--i:2;--v:.945;--col:var(--viejo)" data-tip="Dos etapas: 614 ms"></div><span class="val in osc" style="--i:2;--v:.945">614</span></div></div>
+        <div class="row"><span class="nm">YOLOv8s</span><div class="track"><div class="fill" style="--i:3;--v:.334" data-tip="YOLOv8s-seg: 217 ms"></div><span class="val" style="--i:3;--v:.334">217</span></div></div>
+        <div class="row"><span class="nm">YOLOv8n</span><div class="track"><div class="fill" style="--i:4;--v:.112" data-tip="YOLOv8n-seg: 73 ms"></div><span class="val" style="--i:4;--v:.112">73</span></div></div>
+        <div class="row"><span class="nm">YOLO11s</span><div class="track"><div class="fill" style="--i:5;--v:.294" data-tip="YOLO11s-seg: 191 ms"></div><span class="val" style="--i:5;--v:.294">191</span></div></div>
+        <div class="row"><span class="nm">YOLO11n</span><div class="track"><div class="fill" style="--i:6;--v:.105" data-tip="YOLO11n-seg: 68 ms"></div><span class="val" style="--i:6;--v:.105">68</span></div></div>
+        <div class="eje"><span></span><div class="ticks" data-max="650" data-step="200"></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="small a" style="--i:4;margin-top:16px">Partición de prueba, 109 imágenes. CPU con ONNX Runtime y 4 hilos. Métrica estilo COCO (Lin et al., 2014).</p>
+</section>
+
+<!-- 8 · Por qué YOLO26n -->
+<section class="slide" data-c="#3A1F6B,#0B6B45,#5D2741">
+  <span class="kicker a" style="--i:0">La elección</span>
+  <h2 class="a" style="--i:1">YOLO26n-seg: igual de preciso que la cadena de dos etapas y <span class="grad">10 veces más rápido</span>.</h2>
+  <div class="bento" style="grid-template-columns:1fr 1fr 1.55fr;grid-template-rows:1fr 1fr;margin-top:40px;height:540px">
+    <div class="card a" style="--i:2"><div class="big" style="color:#C9A8FF"><span class="num" data-to="10">0</span><span class="unit">×</span></div><div class="lbl">más rápido en CPU<br>(60 frente a 614 ms)</div></div>
+    <div class="card a" style="--i:3"><div class="big" style="color:#7FE0B0"><span class="num" data-to="5">0</span><span class="unit">×</span></div><div class="lbl">más liviano<br>(10,6 frente a 50,7 MB)</div></div>
+    <div class="fig a r" style="--i:4;grid-row:span 2" data-zoom><img src="@@IMG:fig4@@" alt="Precisión frente a latencia de los siete modelos"><span class="pie">Precisión frente a costo · clic para ampliar</span></div>
+    <div class="card a" style="--i:5;grid-column:span 2;display:flex;gap:30px;align-items:center">
+      <div class="mid" style="color:var(--amarillo)">p ≥ <span class="num" data-to="0.08" data-dec="2">0</span></div>
+      <p class="p">Ninguna diferencia con la cadena de dos etapas fue significativa en 2000 remuestreos <i>bootstrap</i> pareados.<br><span class="cita">(Efron y Tibshirani, 1993)</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · Por clase -->
+<section class="slide" data-c="#0B4F7A,#3A1F6B,#7A2A1A">
+  <span class="kicker a" style="--i:0">Por clase</span>
+  <h2 class="a" style="--i:1">La roña se segmenta bien; la antracnosis y la mancha de aceite <span class="grad">se confunden</span>.</h2>
+  <div class="bento" style="grid-template-columns:1.1fr 1fr;margin-top:40px;height:540px">
+    <div class="card a" style="--i:2">
+      <div class="t">Dice de píxel en prueba</div>
+      <div class="chart" style="--lw:210px;--bh:46px;margin-top:30px;gap:22px">
+        <div class="row"><span class="nm">Fruto</span><div class="track"><div class="fill" style="--i:0;--v:.997;--col:var(--sano)" data-tip="Fruto: Dice 0,997"></div><span class="val in osc" style="--i:0;--v:.997">0,997</span></div></div>
+        <div class="row"><span class="nm">Roña</span><div class="track"><div class="fill" style="--i:1;--v:.876;--col:var(--rona)" data-tip="Roña: Dice 0,876 · AP50 0,744"></div><span class="val" style="--i:1;--v:.876">0,88</span></div></div>
+        <div class="row"><span class="nm">Mancha de aceite</span><div class="track"><div class="fill" style="--i:2;--v:.765;--col:var(--mancha)" data-tip="Mancha de aceite: Dice 0,765 · AP50 0,248"></div><span class="val" style="--i:2;--v:.765">0,78</span></div></div>
+        <div class="row"><span class="nm">Antracnosis</span><div class="track"><div class="fill" style="--i:3;--v:.511;--col:var(--antr)" data-tip="Antracnosis: Dice 0,511 · AP50 0,219"></div><span class="val" style="--i:3;--v:.511">0,49</span></div></div>
+        <div class="eje"><span></span><div class="ticks" data-max="1" data-step="0.25"></div></div>
+      </div>
+      <p class="small" style="margin-top:26px">Los siete modelos ordenan las clases igual: la dificultad está en la clase, no en la arquitectura.</p>
+    </div>
+    <div style="display:grid;grid-template-rows:auto 1fr;gap:22px">
+      <div class="card a" style="--i:3;display:flex;gap:26px;align-items:center">
+        <div class="mid" style="color:var(--mancha)"><span class="num" data-to="25.1" data-dec="1">0</span><span class="unit">%</span></div>
+        <p class="p">de los píxeles de mancha de aceite se asigna a antracnosis.</p>
+      </div>
+      <div class="fig a r" style="--i:4" data-zoom><img src="@@IMG:fig5@@" alt="Métricas por clase"><span class="pie">Métricas por clase · clic para ampliar</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Concordancia -->
+<section class="slide" data-c="#5D2741,#3A1F6B,#0B6B45">
+  <span class="kicker a" style="--i:0">Severidad</span>
+  <h2 class="a" style="--i:1">La severidad total se estima mejor que el tipo de lesión: <span class="grad">un píxel dañado cuenta igual</span>.</h2>
+  <div class="bento" style="grid-template-columns:1fr 1fr 1fr 1.35fr;margin-top:44px;height:520px">
+    <div class="card a" style="--i:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
+      <div class="ring" style="--i:0;--v:.884"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="pr" pathLength="100" cx="60" cy="60" r="52"/></svg>
+        <div class="in"><div class="mid"><span class="num" data-to="0.884" data-dec="3">0</span></div></div></div>
+      <div class="t" style="text-align:center;margin:0">CCC de Lin</div><p class="cita">(Lin, 1989)</p>
+    </div>
+    <div class="card a" style="--i:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
+      <div class="ring" style="--i:1;--v:.860;--col:var(--resto)"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="pr" pathLength="100" cx="60" cy="60" r="52"/></svg>
+        <div class="in"><div class="mid"><span class="num" data-to="0.86" data-dec="2">0</span></div></div></div>
+      <div class="t" style="text-align:center;margin:0">κ ponderado</div><p class="cita">(Cohen, 1968)</p>
+    </div>
+    <div class="card a" style="--i:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px">
+      <div class="ring" style="--i:2;--v:.807;--col:var(--sano)"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="pr" pathLength="100" cx="60" cy="60" r="52"/></svg>
+        <div class="in"><div class="mid"><span class="num" data-to="80.7" data-dec="1">0</span><span class="unit">%</span></div></div></div>
+      <div class="t" style="text-align:center;margin:0">Grado correcto</div><p class="cita">sesgo +0,4 pp (Bland y Altman, 1986)</p>
+    </div>
+    <div class="fig a r" style="--i:5" data-zoom><img src="@@IMG:fig6@@" alt="Concordancia y Bland-Altman de la severidad"><span class="pie">Concordancia · clic para ampliar</span></div>
+  </div>
+</section>
+
+<!-- 11 · Cadena de la app -->
+<section class="slide" data-c="#0B6B45,#5D2741,#3A1F6B">
+  <span class="kicker a" style="--i:0">En el teléfono</span>
+  <h2 class="a" style="--i:1">Dos modelos ONNX en cadena, <span class="grad">sin internet</span>.</h2>
+  <div class="flujo">
+    <div class="paso a" style="--i:2"><div class="foto" data-zoom><img src="@@IMG:paso1@@" alt="Foto original"></div><div class="n">1</div><div class="t">Foto</div><p class="p">Cámara o galería.</p>
+      <svg class="flecha" viewBox="0 0 42 20"><path d="M2 10h34M30 3l8 7-8 7"/></svg></div>
+    <div class="paso a" style="--i:3"><div class="foto" data-zoom><img src="@@IMG:paso2@@" alt="Modelo A localiza el fruto"></div><div class="n">2</div><div class="t">Modelo A</div><p class="p">Encuentra el fruto (int8, 3,1 MB).</p>
+      <svg class="flecha" viewBox="0 0 42 20"><path d="M2 10h34M30 3l8 7-8 7"/></svg></div>
+    <div class="paso a" style="--i:4"><div class="foto" data-zoom><img src="@@IMG:paso3@@" alt="Recorte con fondo gris"></div><div class="n">3</div><div class="t">Recorte gris</div><p class="p">Fondo RGB 114, como en el entrenamiento.</p>
+      <svg class="flecha" viewBox="0 0 42 20"><path d="M2 10h34M30 3l8 7-8 7"/></svg></div>
+    <div class="paso a" style="--i:5"><div class="foto" data-zoom><img src="@@IMG:paso4@@" alt="Modelo B segmenta las lesiones"></div><div class="n">4</div><div class="t">Modelo B</div><p class="p">Segmenta las lesiones (fp32, 10,7 MB).</p>
+      <svg class="flecha" viewBox="0 0 42 20"><path d="M2 10h34M30 3l8 7-8 7"/></svg></div>
+    <div class="paso a" style="--i:6"><div class="foto" data-zoom><img src="@@IMG:paso5@@" alt="Resultado con severidad"></div><div class="n">5</div><div class="t">Severidad</div><p class="p">Porcentaje y categoría comercial.</p></div>
+  </div>
+  <p class="small a" style="--i:7;margin-top:30px">Si el modelo A no ve el fruto, el modelo B analiza la foto completa y se acepta si detecta el fruto con confianza ≥ 0,5. Inferencia con ONNX Runtime (ONNX Runtime developers, 2021).</p>
+</section>
+
+<!-- 12 · Exportación -->
+<section class="slide" data-c="#3A1F6B,#9A3A12,#0B4F7A">
+  <span class="kicker a" style="--i:0">Exportación</span>
+  <h2 class="a" style="--i:1">Cómo se exporta el modelo <span class="grad">cambia el resultado</span>.</h2>
+  <div class="bento" style="grid-template-columns:1.3fr 1fr;margin-top:44px;height:520px">
+    <div class="card a" style="--i:2">
+      <div class="t">CCC de la severidad según la exportación</div>
+      <div class="chart" style="--lw:300px;--bh:56px;margin-top:40px;gap:28px">
+        <div class="row"><span class="nm">Cabeza uno a uno</span><div class="track"><div class="fill" style="--i:0;--v:.810;--col:var(--viejo)" data-tip="Cabeza uno a uno, sin NMS: CCC 0,810"></div><span class="val" style="--i:0;--v:.810">0,810</span></div></div>
+        <div class="row hi"><span class="nm">NMS dentro del grafo</span><div class="track"><div class="fill" style="--i:1;--v:.885;--col:var(--nuevo)" data-tip="NMS dentro del grafo (fp32): CCC 0,885"></div><span class="val" style="--i:1;--v:.885">0,885</span></div></div>
+        <div class="row"><span class="nm">Modelo PyTorch</span><div class="track"><div class="fill" style="--i:2;--v:.884;--col:#6b5a74" data-tip="Modelo PyTorch de referencia: CCC 0,884"></div><span class="val" style="--i:2;--v:.884">0,884</span></div></div>
+        <div class="eje"><span></span><div class="ticks" data-max="1" data-step="0.25"></div></div>
+      </div>
+      <p class="small" style="margin-top:30px">Con la NMS en el grafo, la severidad difiere del modelo PyTorch solo 0,36 pp por foto.</p>
+    </div>
+    <div style="display:grid;grid-template-rows:1fr 1fr;gap:22px">
+      <div class="card a" style="--i:3"><div class="t">¿Y en int8?</div>
+        <div style="display:flex;gap:30px;margin-top:10px"><div><div class="mid" style="color:var(--viejo)"><span class="num" data-to="3.2" data-dec="1">0</span><span class="unit">MB</span></div><div class="lbl">archivo</div></div>
+        <div><div class="mid" style="color:var(--resto)"><span class="num" data-to="3.5" data-dec="1">0</span><span class="unit">×</span></div><div class="lbl">más error (1,26 pp)</div></div></div>
+        <p class="cita" style="margin-top:10px">(Jacob et al., 2018)</p></div>
+      <div class="card a" style="--i:4;background:linear-gradient(140deg,rgba(124,92,255,.35),rgba(22,168,100,.18))"><div class="t">La app usa fp32</div>
+        <p class="p">En la CPU x86, int8 fue además más lento: 198 frente a 131 ms.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · Antes y después -->
+<section class="slide" data-c="#9A3A12,#3A1F6B,#0B6B45">
+  <span class="kicker a" style="--i:0">La app, antes y después</span>
+  <h2 class="a" style="--i:1">De la versión 0.3.0 a la 0.4.0, la concordancia de la severidad <span class="grad">se multiplicó por seis</span>.</h2>
+  <div class="bento" style="grid-template-columns:1fr 1.45fr;margin-top:40px;height:540px">
+    <div class="card a" style="--i:2;display:flex;flex-direction:column;justify-content:center;gap:22px;background:linear-gradient(150deg,rgba(124,92,255,.32),rgba(224,90,140,.16))">
+      <div class="small" style="letter-spacing:.12em;text-transform:uppercase">CCC de la severidad</div>
+      <div style="display:flex;align-items:baseline;gap:22px">
+        <div class="mid" style="color:var(--viejo)"><span class="num" data-to="0.143" data-dec="3">0</span></div>
+        <svg viewBox="0 0 60 24" style="width:70px"><path d="M2 12h48M42 4l10 8-10 8" stroke="#F6EEF8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+        <div class="big" style="color:#C9A8FF"><span class="num" data-to="0.892" data-dec="3">0</span></div>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:18px"><div class="mid" style="font-size:52px"><span class="num" data-to="16.32" data-dec="2">0</span></div><span class="lbl">→</span>
+        <div class="mid" style="font-size:52px;color:#7FE0B0"><span class="num" data-to="5.15" data-dec="2">0</span><span class="unit">pp</span></div></div>
+      <div class="lbl">error absoluto medio en 109 fotos de prueba</div>
+    </div>
+    <div class="card a" style="--i:3">
+      <div class="leyenda"><span><i style="background:var(--viejo)"></i>App 0.3.0</span><span><i style="background:var(--nuevo)"></i>App 0.4.0</span></div>
+      <div class="chart" style="--lw:210px;--bh:30px;margin-top:26px;gap:8px">
+        <div class="row"><span class="nm">CCC</span><div class="track"><div class="fill" style="--i:0;--v:.143;--col:var(--viejo)" data-tip="App 0.3.0: CCC 0,143"></div><span class="val" style="--i:0;--v:.143">0,143</span></div></div>
+        <div class="row" style="margin-bottom:16px"><span class="nm"></span><div class="track"><div class="fill" style="--i:1;--v:.892;--col:var(--nuevo)" data-tip="App 0.4.0: CCC 0,892"></div><span class="val" style="--i:1;--v:.892">0,892</span></div></div>
+        <div class="row"><span class="nm">κ ponderado</span><div class="track"><div class="fill" style="--i:2;--v:.100;--col:var(--viejo)" data-tip="App 0.3.0: κw 0,100"></div><span class="val" style="--i:2;--v:.100">0,100</span></div></div>
+        <div class="row" style="margin-bottom:16px"><span class="nm"></span><div class="track"><div class="fill" style="--i:3;--v:.863;--col:var(--nuevo)" data-tip="App 0.4.0: κw 0,863"></div><span class="val" style="--i:3;--v:.863">0,863</span></div></div>
+        <div class="row"><span class="nm">Grado correcto</span><div class="track"><div class="fill" style="--i:4;--v:.367;--col:var(--viejo)" data-tip="App 0.3.0: 36,7 % de frutos en el grado correcto"></div><span class="val" style="--i:4;--v:.367">36,7 %</span></div></div>
+        <div class="row" style="margin-bottom:16px"><span class="nm"></span><div class="track"><div class="fill" style="--i:5;--v:.798;--col:var(--nuevo)" data-tip="App 0.4.0: 79,8 % de frutos en el grado correcto"></div><span class="val" style="--i:5;--v:.798">79,8 %</span></div></div>
+        <div class="row"><span class="nm">mAP50-95</span><div class="track"><div class="fill" style="--i:6;--v:.044;--col:var(--viejo)" data-tip="App 0.3.0: mAP50-95 0,044"></div><span class="val" style="--i:6;--v:.044">0,044</span></div></div>
+        <div class="row"><span class="nm"></span><div class="track"><div class="fill" style="--i:7;--v:.319;--col:var(--nuevo)" data-tip="App 0.4.0: mAP50-95 0,319"></div><span class="val" style="--i:7;--v:.319">0,319</span></div></div>
+      </div>
+      <p class="small" style="margin-top:18px">El modelo anterior usaba máscaras automáticas y otro gris de fondo (128).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · Tiempos -->
+<section class="slide" data-c="#0B4F7A,#5D2741,#0B6B45">
+  <span class="kicker a" style="--i:0">Velocidad</span>
+  <h2 class="a" style="--i:1">Una foto en <span class="grad">0,3 segundos</span>, con resultados iguales en Android e iOS.</h2>
+  <div class="bento" style="grid-template-columns:1.45fr 1fr;margin-top:40px;height:540px">
+    <div class="card a" style="--i:2">
+      <div class="t">Tiempo por foto en el emulador de Pixel 8, ms</div>
+      <div class="leyenda" style="margin-top:10px"><span><i style="background:var(--viejo)"></i>Modelo A</span><span><i style="background:var(--nuevo)"></i>Modelo B</span><span><i style="background:var(--resto)"></i>Resto del proceso</span></div>
+      <div class="chart" style="--lw:170px;--bh:58px;margin-top:34px;gap:26px">
+        <div class="row"><span class="nm">Baja 640 px</span><div class="track"><div class="stack" style="right:auto;width:81.4%">
+          <div class="seg" style="--i:0;flex:78;background:var(--viejo)" data-tip="Modelo A: 78 ms"></div><div class="seg" style="--i:1;flex:158;background:var(--nuevo)" data-tip="Modelo B: 158 ms"></div><div class="seg" style="--i:2;flex:49;background:var(--resto)" data-tip="Resto: 49 ms"></div></div>
+          <span class="val" style="--i:3;--v:.814">285</span></div></div>
+        <div class="row"><span class="nm">Media 1024 px</span><div class="track"><div class="stack" style="right:auto;width:89.7%">
+          <div class="seg" style="--i:1;flex:97;background:var(--viejo)" data-tip="Modelo A: 97 ms"></div><div class="seg" style="--i:2;flex:146;background:var(--nuevo)" data-tip="Modelo B: 146 ms"></div><div class="seg" style="--i:3;flex:71;background:var(--resto)" data-tip="Resto: 71 ms"></div></div>
+          <span class="val" style="--i:4;--v:.897">314</span></div></div>
+        <div class="row"><span class="nm">Alta 2048 px</span><div class="track"><div class="stack" style="right:auto;width:90.9%">
+          <div class="seg" style="--i:2;flex:93;background:var(--viejo)" data-tip="Modelo A: 93 ms"></div><div class="seg" style="--i:3;flex:142;background:var(--nuevo)" data-tip="Modelo B: 142 ms"></div><div class="seg" style="--i:4;flex:83;background:var(--resto)" data-tip="Resto: 83 ms"></div></div>
+          <span class="val" style="--i:5;--v:.909">318</span></div></div>
+        <div class="eje"><span></span><div class="ticks" data-max="350" data-step="100"></div></div>
+      </div>
+      <p class="small" style="margin-top:22px">Medianas en 109 fotos de prueba; memoria máxima cerca de 400 MB.</p>
+    </div>
+    <div style="display:grid;grid-template-rows:1fr 1fr;gap:22px">
+      <div class="card a" style="--i:3"><div class="big" style="color:#7FE0B0">≤ <span class="num" data-to="0.3" data-dec="1">0</span><span class="unit">pp</span></div><div class="lbl">de diferencia en la severidad entre Android e iOS, con el mismo archivo ONNX.</div></div>
+      <div class="card a" style="--i:4"><div class="mid" style="color:#C9A8FF"><span class="num" data-to="475">0</span>–<span class="num" data-to="669">0</span><span class="unit">ms</span></div><div class="lbl">por foto en el simulador de iPhone 18 Pro, sumando los dos modelos.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 · La app -->
+<section class="slide" data-c="#5D2741,#0B6B45,#3A1F6B">
+  <span class="kicker a" style="--i:0">La aplicación</span>
+  <h2 class="a" style="--i:1" >Capturar, segmentar, clasificar y guardar, <span class="grad">todo en el teléfono</span>.</h2>
+  <div style="display:flex;justify-content:center;gap:40px;margin-top:40px;align-items:flex-start">
+    <div class="a" style="--i:2"><div class="tel flota" style="rotate:-4deg;animation-delay:0s" data-zoom><img src="@@IMG:app_camara@@" alt="Pantalla de cámara"></div><p class="small" style="text-align:center;margin-top:14px">Cámara y resolución</p></div>
+    <div class="a" style="--i:3;margin-top:30px"><div class="tel flota" style="animation-delay:.8s" data-zoom><img src="@@IMG:app_danos@@" alt="Tipos de daño detectados"></div><p class="small" style="text-align:center;margin-top:14px">Lesiones y % de área</p></div>
+    <div class="a" style="--i:4"><div class="tel flota" style="rotate:3deg;animation-delay:1.6s" data-zoom><img src="@@IMG:app_resultado@@" alt="Resultado y categoría"></div><p class="small" style="text-align:center;margin-top:14px">Categoría y consejo</p></div>
+    <div class="a" style="--i:5;margin-top:30px"><div class="tel flota" style="animation-delay:2.4s" data-zoom><img src="@@IMG:app_detalle@@" alt="Detalle del daño"></div><p class="small" style="text-align:center;margin-top:14px">Detalle del daño</p></div>
+    <div class="a" style="--i:6"><div class="tel flota" style="rotate:-3deg;animation-delay:3.2s" data-zoom><img src="@@IMG:app_desempeno@@" alt="Desempeño del modelo"></div><p class="small" style="text-align:center;margin-top:14px">Desempeño medido</p></div>
+  </div>
+</section>
+
+<!-- 16 · Android e iOS -->
+<section class="slide" data-c="#0B4F7A,#3A1F6B,#0B6B45">
+  <span class="kicker a" style="--i:0">Dos plataformas</span>
+  <h2 class="a" style="--i:1">Cinco fotos completas: la misma respuesta en Android e iOS.</h2>
+  <div class="bento" style="grid-template-columns:1.5fr 1fr;margin-top:36px;height:560px">
+    <div class="fig a l" style="--i:2" data-zoom><img src="@@IMG:fig10@@" alt="Pantallas de Android e iOS"><span class="pie">Android arriba, iOS abajo · clic para ampliar</span></div>
+    <div style="display:grid;grid-template-rows:1fr auto;gap:22px">
+      <div class="fig a r" style="--i:3" data-zoom><img src="@@IMG:fig11@@" alt="Severidad y tiempo en cinco fotos"><span class="pie">Severidad y tiempo · clic</span></div>
+      <div class="card a" style="--i:4"><p class="p">Antracnosis, mancha y daño combinado quedan a 1–4 pp de la anotación; la roña de pocos milímetros no se detecta.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 · Ajuste de hiperparámetros -->
+<section class="slide" data-c="#3A1F6B,#9A3A12,#5D2741">
+  <span class="kicker a" style="--i:0">Ajuste y semillas</span>
+  <h2 class="a" style="--i:1">El ajuste de hiperparámetros <span class="grad">no mejoró</span> el modelo.</h2>
+  <div class="leyenda a" style="--i:2;margin-top:26px"><span><i style="background:var(--nuevo)"></i>E1, sin ajustar (el de la app)</span><span><i style="background:var(--viejo)"></i>T2, ajustado</span><span class="small">Media de tres semillas</span></div>
+  <div class="bento" style="grid-template-columns:repeat(3,1fr);margin-top:22px">
+    <div class="card a" style="--i:3"><div class="t">CCC <span class="small">más es mejor</span></div>
+      <div class="chart" style="--lw:50px;--bh:44px;margin-top:22px;gap:16px">
+        <div class="row"><span class="nm">E1</span><div class="track"><div class="fill" style="--i:0;--v:.867;--col:var(--nuevo)" data-tip="E1: 0,867 ± 0,015"></div><span class="val in" style="--i:0;--v:.867">0,867</span></div></div>
+        <div class="row"><span class="nm">T2</span><div class="track"><div class="fill" style="--i:1;--v:.825;--col:var(--viejo)" data-tip="T2: 0,825 ± 0,042"></div><span class="val in osc" style="--i:1;--v:.825">0,825</span></div></div>
+      </div></div>
+    <div class="card a" style="--i:4"><div class="t">κ ponderado <span class="small">más es mejor</span></div>
+      <div class="chart" style="--lw:50px;--bh:44px;margin-top:22px;gap:16px">
+        <div class="row"><span class="nm">E1</span><div class="track"><div class="fill" style="--i:0;--v:.863;--col:var(--nuevo)" data-tip="E1: 0,863 ± 0,010"></div><span class="val in" style="--i:0;--v:.863">0,863</span></div></div>
+        <div class="row"><span class="nm">T2</span><div class="track"><div class="fill" style="--i:1;--v:.789;--col:var(--viejo)" data-tip="T2: 0,789 ± 0,020"></div><span class="val in osc" style="--i:1;--v:.789">0,789</span></div></div>
+      </div></div>
+    <div class="card a" style="--i:5"><div class="t">Error medio, pp <span class="small">menos es mejor</span></div>
+      <div class="chart" style="--lw:50px;--bh:44px;margin-top:22px;gap:16px">
+        <div class="row"><span class="nm">E1</span><div class="track"><div class="fill" style="--i:0;--v:.684;--col:var(--nuevo)" data-tip="E1: 5,47 ± 0,21 pp"></div><span class="val" style="--i:0;--v:.684">5,47</span></div></div>
+        <div class="row"><span class="nm">T2</span><div class="track"><div class="fill" style="--i:1;--v:.771;--col:var(--viejo)" data-tip="T2: 6,17 ± 0,69 pp"></div><span class="val" style="--i:1;--v:.771">6,17</span></div></div>
+      </div></div>
+  </div>
+  <div class="card a" style="--i:6;margin-top:22px;display:flex;gap:30px;align-items:center">
+    <div class="mid" style="color:var(--amarillo)"><span class="num" data-to="30">0</span></div>
+    <p class="p">variantes evaluadas a 30 épocas sobre solo 84 imágenes de validación: el ajuste se acomodó a su ruido.</p>
+  </div>
+</section>
+
+<!-- 18 · Discusión -->
+<section class="slide" data-c="#5D2741,#0B4F7A,#0B6B45">
+  <span class="kicker a" style="--i:0">Discusión</span>
+  <h2 class="a" style="--i:1">Lo que enseñan los resultados.</h2>
+  <div class="bento" style="grid-template-columns:1.2fr 1fr;grid-template-rows:1fr 1fr;margin-top:40px;height:560px">
+    <div class="card a" style="--i:2;grid-row:span 2;background:linear-gradient(150deg,rgba(124,92,255,.32),rgba(22,168,100,.14))">
+      <div class="icono"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
+      <div class="t" style="font-size:38px">La severidad es más robusta que el diagnóstico</div>
+      <p class="p" style="font-size:25px;margin-top:16px">Un CCC de 0,88 convive con un AP50 de 0,2: sirve para la categoría comercial, todavía no para distinguir antracnosis de mancha de aceite.</p>
+      <div class="fig" style="margin-top:26px;height:200px" data-zoom><img src="@@IMG:fig3@@" alt="Cadena de segmentación y severidad" style="object-fit:cover;object-position:top"></div>
+    </div>
+    <div class="card a" style="--i:3">
+      <div class="icono"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
+      <div class="t">Más capacidad no ayudó</div>
+      <p class="p">Ni los modelos small, ni las dos etapas, ni el ajuste superaron a YOLO26n: el límite está en los datos.</p>
+    </div>
+    <div class="card a" style="--i:4">
+      <div class="icono"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></div>
+      <div class="t">Limitaciones</div>
+      <p class="p">Una sola campaña, 109 imágenes de prueba, tiempos medidos en emuladores y un localizador de fruto sin reentrenar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 19 · Conclusiones -->
+<section class="slide" data-c="#6A1B7A,#0B6B45,#9A3A12">
+  <span class="kicker a" style="--i:0">Conclusión</span>
+  <h2 class="a" style="--i:1">YOLO26n-seg mide la severidad en el teléfono con <span class="grad">alta concordancia</span>.</h2>
+  <div class="bento" style="grid-template-columns:repeat(4,1fr);margin-top:56px">
+    <div class="card a z" style="--i:2;text-align:center"><div class="big" style="color:#C9A8FF"><span class="num" data-to="0.892" data-dec="3">0</span></div><div class="lbl">CCC en la app</div></div>
+    <div class="card a z" style="--i:3;text-align:center"><div class="big" style="color:#7FE0B0"><span class="num" data-to="0.3" data-dec="1">0</span><span class="unit">s</span></div><div class="lbl">por foto</div></div>
+    <div class="card a z" style="--i:4;text-align:center"><div class="big" style="color:#FF9D85"><span class="num" data-to="10.7" data-dec="1">0</span><span class="unit">MB</span></div><div class="lbl">modelo de lesiones</div></div>
+    <div class="card a z" style="--i:5;text-align:center"><div class="big" style="color:var(--amarillo)"><span class="num" data-to="100">0</span><span class="unit">%</span></div><div class="lbl">en el teléfono, sin conexión</div></div>
+  </div>
+  <div class="bento a" style="--i:6;grid-template-columns:repeat(3,1fr);margin-top:26px">
+    <div class="card"><div class="t" style="font-size:24px">Siguiente paso 1</div><p class="p">Validar con fotos de campo y una segunda anotación independiente.</p></div>
+    <div class="card"><div class="t" style="font-size:24px">Siguiente paso 2</div><p class="p">Más ejemplos de antracnosis y mancha de aceite para separarlas.</p></div>
+    <div class="card"><div class="t" style="font-size:24px">Siguiente paso 3</div><p class="p">Reentrenar el localizador del fruto con fotos completas.</p></div>
+  </div>
+</section>
+
+<!-- 20 · Referencias 1 -->
+<section class="slide" data-c="#2A1438,#12301F,#2A1438">
+  <span class="kicker a" style="--i:0">Referencias (APA 7.ª ed.) · 1 de 2</span>
+  <div class="refs a" style="--i:1;margin-top:34px">
+    <p>Barbedo, J. G. A. (2018). Factors influencing the use of deep learning for plant disease recognition. <i>Biosystems Engineering, 172</i>, 84–91. <a href="https://doi.org/10.1016/j.biosystemseng.2018.05.013" target="_blank" rel="noopener">https://doi.org/10.1016/j.biosystemseng.2018.05.013</a></p>
+    <p>Bland, J. M., &amp; Altman, D. G. (1986). Statistical methods for assessing agreement between two methods of clinical measurement. <i>The Lancet, 327</i>(8476), 307–310. <a href="https://doi.org/10.1016/S0140-6736(86)90837-8" target="_blank" rel="noopener">https://doi.org/10.1016/S0140-6736(86)90837-8</a></p>
+    <p>Bock, C. H., Barbedo, J. G. A., Del Ponte, E. M., Bohnenkamp, D., &amp; Mahlein, A.-K. (2020). From visual estimates to fully automated sensor-based measurements of plant disease severity: Status and challenges for improving accuracy. <i>Phytopathology Research, 2</i>, Artículo 9. <a href="https://doi.org/10.1186/s42483-020-00049-8" target="_blank" rel="noopener">https://doi.org/10.1186/s42483-020-00049-8</a></p>
+    <p>Bock, C. H., Poole, G. H., Parker, P. E., &amp; Gottwald, T. R. (2010). Plant disease severity estimated visually, by digital photography and image analysis, and by hyperspectral imaging. <i>Critical Reviews in Plant Sciences, 29</i>(2), 59–107. <a href="https://doi.org/10.1080/07352681003617285" target="_blank" rel="noopener">https://doi.org/10.1080/07352681003617285</a></p>
+    <p>Bolya, D., Zhou, C., Xiao, F., &amp; Lee, Y. J. (2019). YOLACT: Real-time instance segmentation. En <i>Proceedings of the IEEE/CVF International Conference on Computer Vision</i> (pp. 9156–9165). <a href="https://doi.org/10.1109/ICCV.2019.00925" target="_blank" rel="noopener">https://doi.org/10.1109/ICCV.2019.00925</a></p>
+    <p>Cohen, J. (1968). Weighted kappa: Nominal scale agreement provision for scaled disagreement or partial credit. <i>Psychological Bulletin, 70</i>(4), 213–220. <a href="https://doi.org/10.1037/h0026256" target="_blank" rel="noopener">https://doi.org/10.1037/h0026256</a></p>
+    <p>Efron, B., &amp; Tibshirani, R. J. (1993). <i>An introduction to the bootstrap</i>. Chapman &amp; Hall. <a href="https://doi.org/10.1201/9780429246593" target="_blank" rel="noopener">https://doi.org/10.1201/9780429246593</a></p>
+    <p>He, K., Gkioxari, G., Dollár, P., &amp; Girshick, R. (2017). Mask R-CNN. En <i>Proceedings of the IEEE International Conference on Computer Vision</i> (pp. 2980–2988). <a href="https://doi.org/10.1109/ICCV.2017.322" target="_blank" rel="noopener">https://doi.org/10.1109/ICCV.2017.322</a></p>
+    <p>Jacob, B., Kligys, S., Chen, B., Zhu, M., Tang, M., Howard, A., Adam, H., &amp; Kalenichenko, D. (2018). Quantization and training of neural networks for efficient integer-arithmetic-only inference. En <i>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition</i> (pp. 2704–2713). <a href="https://doi.org/10.1109/CVPR.2018.00286" target="_blank" rel="noopener">https://doi.org/10.1109/CVPR.2018.00286</a></p>
+    <p>Jocher, G., Chaurasia, A., &amp; Qiu, J. (2023). <i>Ultralytics YOLOv8</i> [Software]. <a href="https://github.com/ultralytics/ultralytics" target="_blank" rel="noopener">https://github.com/ultralytics/ultralytics</a></p>
+  </div>
+</section>
+
+<!-- 21 · Referencias 2 -->
+<section class="slide" data-c="#2A1438,#12301F,#2A1438">
+  <span class="kicker a" style="--i:0">Referencias (APA 7.ª ed.) · 2 de 2</span>
+  <div class="refs a" style="--i:1;margin-top:34px">
+    <p>Jocher, G., &amp; Qiu, J. (2024). <i>Ultralytics YOLO11</i> [Software]. <a href="https://github.com/ultralytics/ultralytics" target="_blank" rel="noopener">https://github.com/ultralytics/ultralytics</a></p>
+    <p>Jocher, G., Qiu, J., Liu, M., Lyu, S., Akyon, F. C., &amp; Kalfaoglu, M. E. (2026). <i>Ultralytics YOLO26: Unified real-time end-to-end vision models</i> (arXiv:2606.03748). arXiv. <a href="https://doi.org/10.48550/arXiv.2606.03748" target="_blank" rel="noopener">https://doi.org/10.48550/arXiv.2606.03748</a></p>
+    <p>Kamilaris, A., &amp; Prenafeta-Boldú, F. X. (2018). Deep learning in agriculture: A survey. <i>Computers and Electronics in Agriculture, 147</i>, 70–90. <a href="https://doi.org/10.1016/j.compag.2018.02.016" target="_blank" rel="noopener">https://doi.org/10.1016/j.compag.2018.02.016</a></p>
+    <p>Kapoor, S., &amp; Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. <i>Patterns, 4</i>(9), Artículo 100804. <a href="https://doi.org/10.1016/j.patter.2023.100804" target="_blank" rel="noopener">https://doi.org/10.1016/j.patter.2023.100804</a></p>
+    <p>Lin, L. I.-K. (1989). A concordance correlation coefficient to evaluate reproducibility. <i>Biometrics, 45</i>(1), 255–268. <a href="https://doi.org/10.2307/2532051" target="_blank" rel="noopener">https://doi.org/10.2307/2532051</a></p>
+    <p>Lin, T.-Y., Maire, M., Belongie, S., Hays, J., Perona, P., Ramanan, D., Dollár, P., &amp; Zitnick, C. L. (2014). Microsoft COCO: Common objects in context. En <i>Computer Vision – ECCV 2014</i> (pp. 740–755). Springer. <a href="https://doi.org/10.1007/978-3-319-10602-1_48" target="_blank" rel="noopener">https://doi.org/10.1007/978-3-319-10602-1_48</a></p>
+    <p>Mohanty, S. P., Hughes, D. P., &amp; Salathé, M. (2016). Using deep learning for image-based plant disease detection. <i>Frontiers in Plant Science, 7</i>, Artículo 1419. <a href="https://doi.org/10.3389/fpls.2016.01419" target="_blank" rel="noopener">https://doi.org/10.3389/fpls.2016.01419</a></p>
+    <p>ONNX Runtime developers. (2021). <i>ONNX Runtime</i> [Software]. <a href="https://onnxruntime.ai" target="_blank" rel="noopener">https://onnxruntime.ai</a></p>
+    <p>Redmon, J., Divvala, S., Girshick, R., &amp; Farhadi, A. (2016). You only look once: Unified, real-time object detection. En <i>Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition</i> (pp. 779–788). <a href="https://doi.org/10.1109/CVPR.2016.91" target="_blank" rel="noopener">https://doi.org/10.1109/CVPR.2016.91</a></p>
+    <p>Zauner, C. (2010). <i>Implementation and benchmarking of perceptual image hash functions</i> [Tesis de maestría, Upper Austria University of Applied Sciences]. <a href="https://www.phash.org/docs/pubs/thesis_zauner.pdf" target="_blank" rel="noopener">https://www.phash.org/docs/pubs/thesis_zauner.pdf</a></p>
+  </div>
+</section>
+
+<!-- 22 · Cierre -->
+<section class="slide" data-c="#6A1B7A,#0B6B45,#9A3A12">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;gap:26px;padding-bottom:40px">
+    <img class="a z" style="--i:0;width:130px;height:130px;border-radius:32px;box-shadow:0 20px 60px rgba(0,0,0,.4)" src="@@IMG:logo@@" alt="Logo de GulupaScan">
+    <h1 class="a" style="--i:1;font-size:120px"><span class="grad">Gracias</span></h1>
+    <p class="lead a" style="--i:2;max-width:900px">Código, modelos, datos de evaluación, manual y artículo, abiertos en GitHub.</p>
+    <a class="a" style="--i:3;font-size:30px;font-weight:800;text-decoration:none;padding:16px 30px;border-radius:999px;background:linear-gradient(90deg,var(--nuevo),var(--resto));color:#fff"
+       href="https://github.com/LCastillo9806/GulupaScan" target="_blank" rel="noopener">github.com/LCastillo9806/GulupaScan</a>
+    <div class="a" style="--i:4;margin-top:20px">
+      <div style="font-size:26px;font-weight:800">Luis Alberto Castillo Sanabria</div>
+      <div class="small" style="margin-top:6px">ORCID 0009-0000-2089-9381 · Facultad de Ciencias Agrarias, Universidad Nacional de Colombia</div>
+      <div class="small" style="margin-top:6px">Con el apoyo del Laboratorio de Agrocomputación y Análisis Epidemiológico</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="Navegación">
+  <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="puntos" id="puntos"></div>
+  <span class="cont" id="cont">1 / 1</span>
+  <button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+  <button id="full" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+<div id="tip"></div>
+<div id="lupa" role="dialog" aria-label="Imagen ampliada"><img alt=""></div>
+
+<script>
+(function(){
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const puntos = document.getElementById('puntos');
+  const cont = document.getElementById('cont');
+  const barra = document.getElementById('barra');
+  const lupa = document.getElementById('lupa');
+  const tip = document.getElementById('tip');
+  let actual = -1, bloqueado = false;
+
+  // Escala el escenario 1600×900 para llenar la pantalla en 16:9
+  function escalar(){
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    document.documentElement.style.setProperty('--s', s);
+  }
+  addEventListener('resize', escalar); escalar();
+
+  // Contadores que suben desde 0
+  const fmt = (v, d) => v.toLocaleString('es-CO', {minimumFractionDigits: d, maximumFractionDigits: d});
+  function contar(el){
+    const fin = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec || '0', 10);
+    const dur = 1500, t0 = performance.now(), espera = 350;
+    el.textContent = fmt(0, dec);
+    function paso(t){
+      const x = Math.min(1, Math.max(0, (t - t0 - espera) / dur));
+      const e = 1 - Math.pow(1 - x, 3);
+      el.textContent = fmt(fin * e, dec);
+      if (x < 1) el._raf = requestAnimationFrame(paso);
+    }
+    cancelAnimationFrame(el._raf); el._raf = requestAnimationFrame(paso);
+  }
+
+  slides.forEach((_, i) => {
+    const p = document.createElement('i');
+    p.title = 'Diapositiva ' + (i + 1);
+    p.addEventListener('click', () => ir(i));
+    puntos.appendChild(p);
+  });
+
+  function ir(n){
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    if (n === actual) return;
+    if (actual >= 0) slides[actual].classList.remove('active');
+    actual = n;
+    const s = slides[n];
+    void s.offsetWidth;            // reinicia las animaciones de entrada
+    s.classList.add('active');
+    s.querySelectorAll('.num').forEach(contar);
+    const c = (s.dataset.c || '').split(',');
+    if (c.length === 3) ['--c1','--c2','--c3'].forEach((k, j) => document.documentElement.style.setProperty(k, c[j]));
+    [...puntos.children].forEach((p, j) => p.classList.toggle('on', j === n));
+    cont.textContent = (n + 1) + ' / ' + slides.length;
+    barra.style.width = ((n + 1) / slides.length * 100) + '%';
+    history.replaceState(null, '', '#' + (n + 1));
+  }
+  const sig = () => ir(actual + 1), ant = () => ir(actual - 1);
+
+  document.getElementById('next').addEventListener('click', sig);
+  document.getElementById('prev').addEventListener('click', ant);
+  document.getElementById('full').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
+  });
+
+  addEventListener('keydown', e => {
+    if (lupa.classList.contains('on')) { if (e.key === 'Escape' || e.key === ' ') cerrarLupa(); return; }
+    if (['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)) { e.preventDefault(); sig(); }
+    else if (['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)) { e.preventDefault(); ant(); }
+    else if (e.key === 'Home') ir(0);
+    else if (e.key === 'End') ir(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') document.getElementById('full').click();
+  });
+
+  // Rueda del ratón: un paso por gesto
+  addEventListener('wheel', e => {
+    if (lupa.classList.contains('on')) return;
+    e.preventDefault();
+    if (bloqueado || Math.abs(e.deltaY) < 12) return;
+    bloqueado = true; e.deltaY > 0 ? sig() : ant();
+    setTimeout(() => bloqueado = false, 850);
+  }, {passive: false});
+
+  // Deslizar en pantallas táctiles
+  let x0 = null;
+  addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive: true});
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) dx < 0 ? sig() : ant();
+    x0 = null;
+  });
+
+  // Ampliar imágenes
+  function cerrarLupa(){ lupa.classList.remove('on'); }
+  document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => {
+    const img = el.querySelector('img'); if (!img) return;
+    lupa.querySelector('img').src = img.src; lupa.querySelector('img').alt = img.alt;
+    lupa.classList.add('on');
+  }));
+  lupa.addEventListener('click', cerrarLupa);
+
+  // Información al pasar el cursor
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mouseenter', () => { tip.textContent = el.dataset.tip; tip.classList.add('on'); });
+    el.addEventListener('mousemove', e => { tip.style.left = (e.clientX + 16) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; });
+    el.addEventListener('mouseleave', () => tip.classList.remove('on'));
+  });
+
+  // Brillo que sigue al cursor en las tarjetas
+  document.querySelectorAll('.card').forEach(c => c.addEventListener('mousemove', e => {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    c.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+  }));
+
+  // Marcas de los ejes en su posición proporcional
+  document.querySelectorAll('.ticks[data-max]').forEach(tk => {
+    const max = parseFloat(tk.dataset.max), paso = parseFloat(tk.dataset.step);
+    const dec = (tk.dataset.step.split('.')[1] || '').length;
+    for (let v = 0; v <= max + 1e-9; v += paso) {
+      const s = document.createElement('span');
+      s.textContent = (Math.round(v * 1e6) / 1e6).toLocaleString('es-CO', {maximumFractionDigits: dec});
+      s.style.left = (v / max * 100) + '%';
+      tk.appendChild(s);
+    }
+  });
+
+  const h = parseInt(location.hash.slice(1), 10);
+  ir(Number.isFinite(h) ? h - 1 : 0);
+})();
+</script>
+</body>
+</html>

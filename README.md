@@ -12,7 +12,7 @@
 
 **Tesis de Maestría** · *Luis Alberto Castillo Sanabria*
 
-[Manual Técnico y de Usuario](./docs/MANUAL_USUARIO_Y_TECNICO.md) · [Explorar Modelos ONNX](./models/README.md) · [Informe del modelo v2](./docs/informe/INFORME_GulupaScan_v2.md) · [Artículo IEEE](./docs/articulo/README.md) · [Descargar APK (Actions)](https://github.com/LCastillo9806/GulupaScan/actions) · [Guía de Reproducción](#5-instalación-y-ejecución-paso-a-paso) · [Cómo Citar](#8-cómo-citar-esta-investigación--how-to-cite)
+[Manual Técnico y de Usuario](./docs/MANUAL_USUARIO_Y_TECNICO.md) · [Explorar Modelos ONNX](./models/README.md) · [Informe del modelo v2](./docs/informe/INFORME_GulupaScan_v2.md) · [Artículo IEEE](./docs/articulo/README.md) · [Presentación interactiva](./docs/presentacion/README.md) · [Descargar APK (Actions)](https://github.com/LCastillo9806/GulupaScan/actions) · [Guía de Reproducción](#5-instalación-y-ejecución-paso-a-paso) · [Cómo Citar](#8-cómo-citar-esta-investigación--how-to-cite)
 
 </div>
 
