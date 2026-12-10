@@ -1,8 +1,8 @@
 import Foundation
 import UIKit
 
-#if canImport(onnxruntime_objc)
-import onnxruntime_objc
+#if canImport(OnnxRuntimeBindings)
+import OnnxRuntimeBindings
 #endif
 
 enum AnalyzerError: LocalizedError {
@@ -53,11 +53,16 @@ private enum ConfigGulupa {
     static let holguraFondo: Float = 0.004
     static let rellenoLetterbox: UInt8 = 114
     static let umbralSano: Double = 0.5
+    // Plan B: si el localizador no ve el fruto, el modelo de lesiones analiza la foto completa
+    // y se acepta solo si él mismo detecta el fruto con al menos esta confianza
+    static let confianzaRespaldo: Float = 0.5
     static let idFruto = 0
+    static let colorFondo: UInt8 = 114  // gris con el que se entrenó el modelo de lesiones v2
+    // Orden de clases del modelo de lesiones v2 (YOLO26n-seg): 0 fruit, 1 anthracnose, 2 oil_spot, 3 scab
     static let lesiones: [Int: String] = [
-        1: DamageCatalog.SCAB,
-        2: DamageCatalog.ANTHRACNOSE,
-        3: DamageCatalog.OIL_SPOT
+        1: DamageCatalog.ANTHRACNOSE,
+        2: DamageCatalog.OIL_SPOT,
+        3: DamageCatalog.SCAB
     ]
 }
 
@@ -86,7 +91,7 @@ private struct Deteccion {
 final class GulupaAnalyzer {
     static let shared = GulupaAnalyzer()
 
-    #if canImport(onnxruntime_objc)
+    #if canImport(OnnxRuntimeBindings)
     private var ortEnv: ORTEnv?
     private var fruitSession: ORTSession?
     private var lesionSession: ORTSession?
@@ -99,7 +104,7 @@ final class GulupaAnalyzer {
         guard let lesionPath = Bundle.main.path(forResource: "gulupa_lesiones", ofType: "onnx") else {
             throw AnalyzerError.modelNotFound("gulupa_lesiones.onnx")
         }
-        #if canImport(onnxruntime_objc)
+        #if canImport(OnnxRuntimeBindings)
         if ortEnv == nil {
             ortEnv = try ORTEnv(loggingLevel: .warning)
         }
@@ -166,17 +171,25 @@ final class GulupaAnalyzer {
             let origPath = outDir.appendingPathComponent("original.jpg").path
             self.saveJPEG(foto, path: origPath, quality: 0.92)
 
-            #if canImport(onnxruntime_objc)
+            #if canImport(OnnxRuntimeBindings)
             guard let fruitSess = self.fruitSession, let lesionSess = self.lesionSession else {
                 throw AnalyzerError.modelNotFound("ORT Session")
             }
 
             // 1. Fase A: Localización y recorte del fruto (480x480)
             let t0 = CFAbsoluteTimeGetCurrent()
-            let (recorteRGBA, frutoOk, confFruto) = try self.recortarFruto(sess: fruitSess, foto: fotoRGBA)
+            var (recorteRGBA, frutoOk, confFruto) = try self.recortarFruto(sess: fruitSess, foto: fotoRGBA)
             let tFruto = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0
             if !frutoOk {
-                throw AnalyzerError.noFruitDetected
+                // Plan B: foto ya recortada o fondo inusual. El modelo de lesiones también segmenta el fruto (clase 0).
+                let (detsFoto, _) = try self.predecir(sess: lesionSess, rgba: fotoRGBA,
+                                                      lado: ConfigGulupa.ladoLesiones, protoSide: 160)
+                let confRespaldo = detsFoto.filter { $0.clase == ConfigGulupa.idFruto }.map { $0.confianza }.max() ?? 0
+                if confRespaldo < ConfigGulupa.confianzaRespaldo {
+                    throw AnalyzerError.noFruitDetected
+                }
+                recorteRGBA = fotoRGBA
+                confFruto = confRespaldo
             }
 
             // 2. Fase B: Segmentación de lesiones (640x640 + cuadrantes 2x2 en modo Ultra Alta)
@@ -318,7 +331,7 @@ final class GulupaAnalyzer {
             self.saveAnalysisJSON(analysis, outDir: outDir)
             return analysis
             #else
-            throw AnalyzerError.modelNotFound("onnxruntime_objc")
+            throw AnalyzerError.modelNotFound("OnnxRuntimeBindings")
             #endif
         }.value
     }
@@ -332,7 +345,7 @@ final class GulupaAnalyzer {
         let image: UIImage
     }
 
-    #if canImport(onnxruntime_objc)
+    #if canImport(OnnxRuntimeBindings)
     private func predecir(
         sess: ORTSession,
         rgba: RGBABuffer,
@@ -489,7 +502,7 @@ final class GulupaAnalyzer {
         let radio = max(1, Int((ConfigGulupa.holguraFondo * Float(max(w, h))).rounded()))
         dentro = dilatar(m: dentro, w: w, h: h, radio: radio)
 
-        var cropPixels = [UInt8](repeating: 128, count: w * h * 4)
+        var cropPixels = [UInt8](repeating: ConfigGulupa.colorFondo, count: w * h * 4)
         for y in 0..<h {
             for x in 0..<w {
                 let ci = y * w + x
@@ -501,9 +514,9 @@ final class GulupaAnalyzer {
                     cropPixels[cp + 2] = foto.pixels[op + 2]
                     cropPixels[cp + 3] = 255
                 } else {
-                    cropPixels[cp]     = 128
-                    cropPixels[cp + 1] = 128
-                    cropPixels[cp + 2] = 128
+                    cropPixels[cp]     = ConfigGulupa.colorFondo
+                    cropPixels[cp + 1] = ConfigGulupa.colorFondo
+                    cropPixels[cp + 2] = ConfigGulupa.colorFondo
                     cropPixels[cp + 3] = 255
                 }
             }
@@ -560,9 +573,9 @@ final class GulupaAnalyzer {
         for i in 0..<(w * h) { maskPixels[i * 4 + 3] = 255 }
 
         let colores: [Int: (UInt8, UInt8, UInt8)] = [
-            1: (229, 57, 53),   // Scab (Rojo)
-            2: (142, 36, 170),  // Anthracnose (Morado)
-            3: (251, 140, 0)    // Oil spot (Naranja)
+            1: (142, 36, 170),  // Anthracnose (Morado)
+            2: (251, 140, 0),   // Oil spot (Naranja)
+            3: (229, 57, 53)    // Scab (Rojo)
         ]
 
         for d in detecciones {
@@ -683,7 +696,7 @@ final class GulupaAnalyzer {
         buf[p + 3] = a
     }
 
-    #if canImport(onnxruntime_objc)
+    #if canImport(OnnxRuntimeBindings)
     private func floatArray(from value: ORTValue) -> [Float]? {
         guard let data = try? value.tensorData() as Data else { return nil }
         let count = data.count / MemoryLayout<Float>.size
@@ -967,16 +980,16 @@ enum PdfReportGenerator {
                     : "Lote en excelente estado fitosanitario. Mantener las labores de deschuponado, podas de aireación y monitoreo continuo semanal para sostener la calificación de exportación."
             case .LIGHT:
                 advice = lang == .english
-                    ? "Incipient damage foci identified (< 5%). Perform selective sanitary pruning of affected leaves and tendrils. Apply preventive copper-based disinfectants or biofungicides."
-                    : "Se identifican focos incipientes de daño (< 5%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas."
+                    ? "Incipient damage foci identified (< 10%). Perform selective sanitary pruning of affected leaves and tendrils. Apply preventive copper-based disinfectants or biofungicides."
+                    : "Se identifican focos incipientes de daño (< 10%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas."
             case .MODERATE:
                 advice = lang == .english
-                    ? "Moderate severity (5-20%). Sorting for domestic market or processed pulp is suggested. Evaluate relative humidity conditions and apply curative fungicide rotation."
-                    : "Severidad moderada (5-20%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa."
+                    ? "Moderate severity (10–30%). Sorting for domestic market or processed pulp is suggested. Evaluate relative humidity conditions and apply curative fungicide rotation."
+                    : "Severidad moderada (10–30%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa."
             case .SEVERE:
                 advice = lang == .english
-                    ? "Fruit with severe damage (> 20%). Phytosanitary discard for export. Remove diseased fruits from the plantation to prevent inoculum spread and consult an agronomist immediately."
-                    : "Fruto con daño severo (> 20%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo."
+                    ? "Fruit with severe damage (≥ 30%). Phytosanitary discard for export. Remove diseased fruits from the plantation to prevent inoculum spread and consult an agronomist immediately."
+                    : "Fruto con daño severo (≥ 30%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo."
             }
             let attr: [NSAttributedString.Key: Any] = [
                 .font: UIFont.systemFont(ofSize: 9.5),

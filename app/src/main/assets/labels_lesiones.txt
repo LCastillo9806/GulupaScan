@@ -1,4 +1,4 @@
 fruit
-scab
 anthracnose
 oil_spot
+scab

@@ -1,0 +1,1 @@
+{"modelo": "yolo26s-seg.pt", "dataset": "lesiones", "imgsz": 1024, "epocas": 150, "batch": 4, "seed": 0, "reanudado": true, "minutos": 26.57}

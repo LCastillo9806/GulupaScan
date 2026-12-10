@@ -1,0 +1,6 @@
+tipo,imagen,particion,sev_total
+sin_dano,Healthy__IMG_20250930_101738_jpg,train,0.0
+anthracnose,Oil_spot__IMG_2520_jpg,train,67.45
+oil_spot,Oil_spot__IMG_3155_jpg,train,25.14
+scab,Scab__IMG_20250927_150139_jpg,test,2.85
+combinado,Anthracnose__IMG_2144_jpg,test,33.34

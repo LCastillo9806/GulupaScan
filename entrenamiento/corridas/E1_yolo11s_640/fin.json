@@ -1,0 +1,1 @@
+{"modelo": "yolo11s-seg.pt", "dataset": "multi", "imgsz": 640, "epocas": 150, "batch": 8, "seed": 0, "minutos": 37.77}

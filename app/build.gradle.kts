@@ -28,8 +28,9 @@ android {
         applicationId = "co.edu.unal.gulupascan"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.3.0"
+        versionCode = 2
+        versionName = "0.4.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Servidor opcional (Space de Hugging Face con api.py desplegado).
         // Se puede cambiar dentro de la app en Perfil > Configuración.

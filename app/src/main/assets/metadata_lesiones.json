@@ -1,14 +1,18 @@
 {
-  "proyecto": "Detection and Classification of Epidermal Damage in Purple Passion Fruit",
+  "proyecto": "GulupaScan v2: segmentación de daños epidérmicos en gulupa",
   "rol": "lesiones",
-  "descripcion": "Modelo B: segmenta fruto y lesiones sobre el recorte con fondo gris",
-  "fecha_exportacion": "2026-10-31T06:17:30",
-  "runtime_android": "com.microsoft.onnxruntime:onnxruntime-android",
+  "descripcion": "Modelo B: segmenta el fruto y las lesiones sobre el recorte con fondo gris 114. Plan B de la app: si el modelo A no ve el fruto, este modelo analiza la foto completa.",
+  "arquitectura": "YOLO26n-seg",
+  "run": "E1_yolo26n_640",
+  "formato": "fp32",
+  "fecha_instalacion": "2026-12-09T09:53:34",
+  "sha256": "afc250a6398ef8c21f6354dfd364435f8b32e36418f12df07d328750c15c7351",
+  "MB": 10.68,
   "clases": {
     "0": "fruit",
-    "1": "scab",
-    "2": "anthracnose",
-    "3": "oil_spot"
+    "1": "anthracnose",
+    "2": "oil_spot",
+    "3": "scab"
   },
   "entrada": {
     "nombre": "images",
@@ -20,8 +24,13 @@
     ],
     "tipo": "float32",
     "canales": "RGB",
-    "normalizacion": "pixel / 255.0  (rango 0-1)",
-    "redimension": "letterbox a 640x640 conservando proporción, centrado, relleno (114,114,114)"
+    "normalizacion": "pixel / 255.0",
+    "redimension": "letterbox 640x640 centrado, relleno (114,114,114)",
+    "fondo_fuera_del_fruto": [
+      114,
+      114,
+      114
+    ]
   },
   "salidas": {
     "output0": {
@@ -80,47 +89,116 @@
     "coef_30",
     "coef_31"
   ],
-  "decodificacion_mascara": "mascara = sigmoide(coef[32] · prototipos[32, h·w]) → h×w; ampliar a 640×640 (bilineal); conservar solo dentro de la caja; umbral 0.5; quitar letterbox; escalar a la imagen original",
+  "nms": "incluida en el grafo (cabeza uno-a-muchos, IoU 0.7, confianza mínima 0.001); filas sobrantes con confianza 0",
+  "decodificacion_mascara": "mascara = sigmoide(coef[32] · prototipos[32, 160·160]) → ampliar a 640×640 (bilineal); conservar solo dentro de la caja; umbral 0.5; quitar letterbox; escalar a la imagen",
   "umbrales": {
     "confianza": 0.25,
-    "mascara": 0.5
+    "mascara": 0.5,
+    "respaldo_fruto": 0.5
   },
   "severidad": {
     "formula": "100 × área(lesiones ∩ fruto) / área(fruto ∪ lesiones)",
-    "por_clase": "misma fórmula con la máscara de cada tipo de lesión",
     "id_fruto": 0,
     "umbral_sano_%": 0.5,
-    "clase_imagen": "Healthy si severidad total < umbral; si no, la lesión de mayor área",
     "lesion_a_clase": {
-      "scab": "Scab",
       "anthracnose": "Anthracnose",
-      "oil_spot": "Oil_spot"
+      "oil_spot": "Oil_spot",
+      "scab": "Scab"
     }
   },
-  "archivos": {
-    "fp32": {
-      "archivo": "gulupa_lesiones_yolo26n-seg.onnx",
-      "MB": 11.14
+  "evaluacion_test_109_imagenes": {
+    "modelo_solo": {
+      "mAP50-95_lesiones": 0.3107,
+      "mIoU_lesiones": 0.5794,
+      "IoU_fruto": 0.9921,
+      "severidad_MAE_pp": 5.3248,
+      "severidad_CCC": 0.885,
+      "grado_kappa_ponderado": 0.8563,
+      "mAP50-95_lesiones_IC95": [
+        0.2731,
+        0.3867
+      ],
+      "mIoU_lesiones_IC95": [
+        0.4942,
+        0.6602
+      ],
+      "severidad_MAE_pp_IC95": [
+        3.5119,
+        7.1691
+      ],
+      "severidad_CCC_IC95": [
+        0.803,
+        0.941
+      ],
+      "latencia_ms_cpu_pc": 130.6
     },
-    "int8": {
-      "archivo": "gulupa_lesiones_yolo26n-seg_int8.onnx",
-      "MB": 3.3
+    "cadena_app_v040": {
+      "mAP50-95_lesiones": 0.3188,
+      "mIoU_lesiones": 0.5811,
+      "IoU_fruto": 0.963,
+      "severidad_MAE_pp": 5.1512,
+      "severidad_CCC": 0.892,
+      "grado_kappa_ponderado": 0.8633,
+      "mAP50-95_lesiones_IC95": [
+        0.2753,
+        0.3979
+      ],
+      "mIoU_lesiones_IC95": [
+        0.5045,
+        0.6527
+      ],
+      "severidad_MAE_pp_IC95": [
+        3.4859,
+        7.0324
+      ],
+      "severidad_CCC_IC95": [
+        0.8162,
+        0.9442
+      ],
+      "latencia_ms_cpu_pc": 242.5
+    },
+    "cadena_app_v030_modelo_anterior": {
+      "mAP50-95_lesiones": 0.0445,
+      "mIoU_lesiones": 0.1954,
+      "IoU_fruto": 0.5892,
+      "severidad_MAE_pp": 16.3231,
+      "severidad_CCC": 0.1434,
+      "grado_kappa_ponderado": 0.0999,
+      "mAP50-95_lesiones_IC95": [
+        0.0267,
+        0.08
+      ],
+      "mIoU_lesiones_IC95": [
+        0.1004,
+        0.2897
+      ],
+      "severidad_MAE_pp_IC95": [
+        12.6811,
+        20.1747
+      ],
+      "severidad_CCC_IC95": [
+        -0.0048,
+        0.3808
+      ],
+      "latencia_ms_cpu_pc": 184.4
     }
   },
-  "verificacion_vs_pytorch": {
+  "paridad_vs_pytorch": {
     "fp32": {
-      "imagenes": 30,
-      "decodificacion_exacta_%": 100.0,
-      "iou_vs_pytorch_medio": 0.9029,
-      "iou_vs_pytorch_minimo": 0.1284,
-      "misma_deteccion_principal_%": 96.7
+      "iou_medio": 0.9832223817883777,
+      "iou_p5": 0.9369888388900847,
+      "sev_dif_abs_media": 0.36338006037847986,
+      "sev_dif_abs_max": 18.128684291696253
     },
     "int8": {
-      "imagenes": 30,
-      "decodificacion_exacta_%": 100.0,
-      "iou_vs_pytorch_medio": 0.9022,
-      "iou_vs_pytorch_minimo": 0.4413,
-      "misma_deteccion_principal_%": 100.0
+      "iou_medio": 0.9332053283148953,
+      "iou_p5": 0.8698589871293319,
+      "sev_dif_abs_media": 1.2632410756810868,
+      "sev_dif_abs_max": 59.71076503109352
+    },
+    "MB": {
+      "fp32": 10.68419361114502,
+      "int8": 3.2087459564208984
     }
   }
 }

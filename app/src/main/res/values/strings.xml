@@ -110,9 +110,9 @@
     <string name="class_moderate">Fruto con daños moderados (Categoría II)</string>
     <string name="class_severe">Fruto con daños severos (Descarte / Industria)</string>
     <string name="advice_healthy">Apto para exportación según la inspección visual. Continúa con las buenas prácticas agrícolas de monitoreo.</string>
-    <string name="advice_light">Daño leve (&lt; 5%). Apto para mercado fresco nacional o exportación grado I. Monitorear el lote.</string>
-    <string name="advice_moderate">Daño moderado (5–20%). Evaluar destino agroindustrial o mercado local. Aplicar control fitosanitario preventivo.</string>
-    <string name="advice_severe">Daño severo (&gt; 20%). Descarte de exportación. Separar de los lotes y realizar manejo fitosanitario urgente.</string>
+    <string name="advice_light">Daño leve (&lt; 10%). Apto para mercado fresco nacional o exportación grado I. Monitorear el lote.</string>
+    <string name="advice_moderate">Daño moderado (10–30%). Evaluar destino agroindustrial o mercado local. Aplicar control fitosanitario preventivo.</string>
+    <string name="advice_severe">Daño severo (≥ 30%). Descarte de exportación. Separar de los lotes y realizar manejo fitosanitario urgente.</string>
     <string name="share_header">Reporte de Análisis Fitosanitario · GulupaScan</string>
     <string name="tech_title">Detalles técnicos y Métricas</string>
     <string name="tech_original">Imagen original</string>
@@ -135,7 +135,7 @@
     <string name="tech_time_total">Tiempo total de cómputo</string>
     <string name="tech_fps">Tasa de procesamiento (FPS)</string>
     <string name="tech_input_size">Resoluciones de entrada</string>
-    <string name="tech_model_size">Peso de modelos (int8)</string>
+    <string name="tech_model_size">Peso de modelos</string>
     <string name="tech_total">Severidad epidérmica total</string>
     <string name="hist_title">Mis reportes anteriores</string>
     <string name="hist_empty">Aún no tienes reportes guardados. Analiza un fruto y pulsa «Guardar resultado».</string>
@@ -169,7 +169,7 @@
     <string name="set_role">Rol / ocupación</string>
     <string name="set_analysis">Motor de análisis</string>
     <string name="set_offline_mode">Inferencia local en el teléfono (Offline)</string>
-    <string name="set_offline_desc">Ejecuta los modelos ONNX int8 directamente en tu dispositivo sin necesidad de internet ni datos móviles.</string>
+    <string name="set_offline_desc">Ejecuta los modelos ONNX directamente en tu dispositivo sin necesidad de internet ni datos móviles.</string>
     <string name="set_server">Servidor remoto opcional (URL)</string>
     <string name="set_server_reset">Restaurar URL por defecto</string>
     <string name="set_demo">Modo demostración</string>
@@ -208,8 +208,9 @@
     <string name="ti_stat_models">modelos de IA</string>
     <string name="ti_stat_lesions">tipos de lesión</string>
     <string name="ti_stat_weight">en el teléfono</string>
-    <string name="ti_stat_accuracy">exactitud por imagen</string>
-    <string name="ti_stat_macro_f1">F1 macro</string>
+    <string name="ti_stat_accuracy">concordancia de severidad (CCC)</string>
+    <string name="ti_stat_macro_f1">error medio de severidad</string>
+    <string name="ti_stat_kappa">acuerdo en el grado (κ)</string>
     <string name="ti_flow_t">Flujo de análisis</string>
     <string name="ti_flow1_t">Foto</string>
     <string name="ti_flow1">Se endereza y se limita a 2048 px</string>
@@ -245,29 +246,29 @@
     <string name="ti_s5_t">5. Cómo se obtienen las máscaras</string>
     <string name="ti_s5_a">Cada detección trae una caja, su confianza, su clase y 32 coeficientes. La red también entrega 32 prototipos, que son imágenes base. La máscara combina ambos:</string>
     <string name="ti_s5_formula">máscara = sigmoide( Σ coefₖ · prototipoₖ )</string>
-    <string name="ti_s5_b">El resultado se amplía con interpolación bilineal al tamaño de entrada, se conserva solo dentro de la caja, se binariza con umbral 0,5 y se le quitan las bandas del letterbox. Los modelos son end-to-end, de modo que no requieren supresión de no máximos (NMS).</string>
+    <string name="ti_s5_b">El resultado se amplía con interpolación bilineal al tamaño de entrada, se conserva solo dentro de la caja, se binariza con umbral 0,5 y se le quitan las bandas del letterbox. La supresión de no máximos (NMS) va dentro del modelo de lesiones, de modo que la app recibe las detecciones ya filtradas.</string>
     <string name="ti_s6_t">6. Cálculo de la severidad</string>
     <string name="ti_s6_formula">severidad = 100 × área(lesiones ∩ fruto)\n÷ área(fruto ∪ lesiones)</string>
     <string name="ti_s6_a" formatted="false">Cada lesión usa la misma fórmula con su propia máscara. La imagen se considera sana si la severidad total es menor a 0,5 %; si no, recibe el nombre de la lesión con mayor área. La clasificación general usa estos rangos:</string>
     <string name="ti_s6_b" formatted="false">La escala de 1 a 10 de cada daño usa estos límites, en porcentaje de área:</string>
     <string name="ti_s6_note">Los rangos de clasificación y la escala de 1 a 10 son valores iniciales y deben calibrarse con agrónomos.</string>
     <string name="ti_s7_t">7. Desempeño medido</string>
-    <string name="ti_s7_a" formatted="false">Clasificación por imagen en la partición de prueba: 142 fotos de frutos que no se usaron para entrenar. El intervalo de confianza del 95 % de la exactitud va de 73 % a 86 %.</string>
-    <string name="ti_s7_chart">F1 por clase (de 0 a 1)</string>
-    <string name="ti_metric_line">Precisión %1$s · Recall %2$s · n = %3$d</string>
-    <string name="ti_s7_note" formatted="false">Un resultado «sano» debe confirmarse a simple vista: el 44 % de las fotos que el modelo llamó sanas tenían lesiones. Además, reconoció solo el 52 % de los frutos con mancha de aceite.</string>
-    <string name="ti_s7_b">Estas cifras provienen de las fotos del conjunto de datos; con fotos de campo el desempeño puede ser distinto. No se reportan métricas de área porque las máscaras de lesiones se entrenaron con pseudoetiquetas automáticas (PatchCore + SAM) que dependen de revisión experta. Toma la severidad como una estimación orientativa.</string>
+    <string name="ti_s7_a" formatted="false">Medido con la misma cadena de la app sobre la partición de prueba: 109 fotos de frutos que no se usaron para entrenar, con las lesiones dibujadas a mano. La severidad estimada se compara con la anotada en cada fruto.</string>
+    <string name="ti_s7_chart">Coincidencia de área por tipo de lesión (Dice de píxeles, de 0 a 1)</string>
+    <string name="ti_metric_line">IoU %1$s · AP50 %2$s · n = %3$d lesiones</string>
+    <string name="ti_s7_note" formatted="false">La antracnosis es la lesión que peor se delimita: el modelo encuentra menos de la mitad de su área y a veces la confunde con mancha de aceite. Confirma a simple vista los frutos con lesiones oscuras.</string>
+    <string name="ti_s7_b">Estas cifras provienen de fotos del conjunto de datos; con fotos de campo el desempeño puede ser distinto. La severidad es una estimación orientativa: el error medio es de unos 5 puntos porcentuales del área del fruto.</string>
     <string name="ti_s8_t">8. Exportación y ejecución en el teléfono</string>
-    <string name="ti_s8_a">Los modelos se exportaron a ONNX y se cuantizaron a int8, lo que reduce su peso cerca de 3,4 veces. ONNX Runtime los ejecuta en la CPU con 4 hilos. Se cargan al hacer el primer análisis y quedan listos para los siguientes.</string>
-    <string name="ti_s8_check">Verificación frente a PyTorch (30 imágenes): IoU medio y misma detección principal</string>
+    <string name="ti_s8_a">Los modelos se exportaron a ONNX. El localizador del fruto está cuantizado a int8; el de lesiones va en fp32 porque la cuantización empeoraba la severidad. ONNX Runtime los ejecuta en la CPU con 4 hilos. Se cargan al hacer el primer análisis y quedan listos para los siguientes.</string>
+    <string name="ti_s8_check">Verificación frente a PyTorch: IoU medio de las máscaras y diferencia media de severidad</string>
     <string name="ti_s8_fruit">Modelo A, int8</string>
-    <string name="ti_s8_lesions">Modelo B, int8</string>
+    <string name="ti_s8_lesions">Modelo B, fp32</string>
     <string name="ti_s8_b">Cada análisis guarda sus tiempos de inferencia, la resolución de la foto y el tamaño del recorte en «Detalles técnicos» del resultado.</string>
     <string name="ti_s9_t">9. Datos de entrenamiento</string>
-    <string name="ti_s9_a">Se usaron fotos de gulupa de cuatro clases: sana, sarna, antracnosis y mancha de aceite. La partición se hizo por fruto, de modo que un mismo fruto nunca aparece en dos particiones.</string>
+    <string name="ti_s9_a">Se usaron fotos de gulupa sanas y con antracnosis, mancha de aceite y sarna, solas o combinadas. Cada lesión se dibujó a mano como polígono.</string>
     <string name="ti_s9_total">Fotos en total</string>
     <string name="ti_s9_split">Entrenamiento / validación / prueba</string>
-    <string name="ti_s9_b">Las máscaras de lesiones provienen de pseudoetiquetas automáticas generadas con PatchCore y SAM, no de anotación manual.</string>
+    <string name="ti_s9_b">El fondo de cada foto se reemplazó por gris para que el modelo aprendiera solo del fruto; por eso la app recorta el fruto antes de buscar lesiones.</string>
     <string name="ti_s10_t">10. Privacidad y motores de análisis</string>
     <string name="ti_s10_a">Por defecto el análisis ocurre en el teléfono: la foto no sale del dispositivo y no se necesita internet. El historial también se guarda solo en el teléfono.</string>
     <string name="ti_s10_b">Si desactivas la inferencia local en Configuración, la foto se envía a un servidor remoto opcional que usa otro proceso de análisis (YOLO11 y Chan-Vese), distinto del descrito aquí.</string>
@@ -358,7 +359,7 @@
     <string name="pdf_conf_fruit">Confianza Localización Fruto:</string>
     <string name="pdf_conf_damage">Confianza Detección Daño:</string>
     <string name="pdf_model_size">Tamaño Modelos en App:</string>
-    <string name="pdf_model_size_value">Fruto: 3.1 MB | Lesiones: 3.2 MB</string>
+    <string name="pdf_model_size_value">Fruto: %1$s MB int8 | Lesiones: %2$s MB %3$s</string>
     <string name="pdf_breakdown">DESGLOSE CUANTIFICADO POR TIPO DE LESIÓN</string>
     <string name="pdf_col_damage">Patógeno / Daño</string>
     <string name="pdf_col_agent">Agente Causal</string>
@@ -371,9 +372,9 @@
     <string name="pdf_healthy_tissue">Tejido sano</string>
     <string name="pdf_advice_t">RECOMENDACIONES AGRONÓMICAS Y MANEJO EN CAMPO</string>
     <string name="pdf_advice_healthy">Lote en excelente estado fitosanitario. Mantener las labores de deschuponado, podas de aireación y monitoreo continuo semanal para sostener la calificación de exportación.</string>
-    <string name="pdf_advice_light" formatted="false">Se identifican focos incipientes de daño (&lt; 5%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas.</string>
-    <string name="pdf_advice_moderate" formatted="false">Severidad moderada (5-20%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa.</string>
-    <string name="pdf_advice_severe" formatted="false">Fruto con daño severo (&gt; 20%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo.</string>
+    <string name="pdf_advice_light" formatted="false">Se identifican focos incipientes de daño (&lt; 10%). Realizar podas sanitarias selectivas de hojas y zarcillos afectados. Aplicar desinfectantes preventivos a base de cobre o biofungicidas.</string>
+    <string name="pdf_advice_moderate" formatted="false">Severidad moderada (10–30%). Se sugiere clasificar para mercado interno o pulpa procesada. Evaluar condiciones de humedad relativa y aplicar rotación de fungicidas con acción curativa.</string>
+    <string name="pdf_advice_severe" formatted="false">Fruto con daño severo (≥ 30%). Descarte fitosanitario para exportación. Retirar frutos enfermos de la plantación para evitar diseminación de inóculo y consultar de inmediato a un agrónomo.</string>
     <string name="pdf_footer">Universidad Nacional de Colombia · Facultad de Ciencias Agrarias · GuluScan Inferencia Edge</string>
     <string name="pdf_page">Página 1 de 1 · Reporte de Exportación</string>
 </resources>

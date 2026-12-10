@@ -1171,7 +1171,7 @@ struct ProcessingScreen: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text(vm.t("1. Recortando fruto y aislando el fondo (480×480)", "1. Cropping fruit and isolating background (480×480)"))
-                    Text(vm.t("2. Segmentando sarna, antracnosis y bacteriosis (640×640)", "2. Segmenting scab, anthracnose, and bacteriosis (640×640)"))
+                    Text(vm.t("2. Segmentando antracnosis, mancha de aceite y sarna (640×640)", "2. Segmenting anthracnose, oil spot, and scab (640×640)"))
                     if vm.settings.resolution.multiTile {
                         Text(vm.t("3. Inferencia multi-escala 2×2 en cuadrantes de ultra resolución", "3. 2×2 multi-scale tile inference at ultra resolution"))
                     } else {
@@ -1287,7 +1287,7 @@ struct DamageListScreen: View {
                                 .font(.title2)
                                 .foregroundStyle(Color.healthyGreen)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(vm.t("Sin daños significativos (< 1 %)", "No significant damage (< 1 %)"))
+                                Text(vm.t("Sin daños significativos (< 0,5 %)", "No significant damage (< 0.5 %)"))
                                     .font(.subheadline.bold())
                                 Text(vm.t("El fruto cumple criterios visuales de exportación.", "The fruit meets visual export criteria."))
                                     .font(.caption)
@@ -2039,7 +2039,7 @@ struct HistoryScreen: View {
                                                 .font(.subheadline.bold())
                                                 .foregroundStyle(item.classification.color)
                                         }
-                                        Text(item.createdDate.formatted(date: .abbreviated, time: .shortened))
+                                        Text(item.createdDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: vm.lang == .spanish ? "es_CO" : "en_US"))))
                                             .font(.caption2)
                                             .foregroundStyle(b.textSoft)
                                     }
@@ -2418,8 +2418,8 @@ struct GuideScreen: View {
                 icon: "checkmark.shield.fill",
                 title: vm.t("Paso 7: Toma de decisiones en cosecha", "Step 7: Harvest decision-making"),
                 desc: vm.t(
-                    "Utiliza la clasificación automática: Sano (< 1 % daño, apto exportación), Leve (1–5 %, selección), Moderado (5–15 %, mercado nacional/pulpa) o Severo (> 15 %, descarte fitosanitario).",
-                    "Use the automatic classification: Healthy (< 1% damage, export suitable), Light (1–5%, sorting), Moderate (5–15%, domestic/pulp), or Severe (> 15%, phytosanitary discard)."
+                    "Utiliza la clasificación automática: Sano (< 0,5 % de daño, apto para exportación), Leve (0,5–10 %, selección), Moderado (10–30 %, mercado nacional o pulpa) o Severo (≥ 30 %, descarte fitosanitario).",
+                    "Use the automatic classification: Healthy (< 0.5% damage, export suitable), Light (0.5–10%, sorting), Moderate (10–30%, domestic/pulp), or Severe (≥ 30%, phytosanitary discard)."
                 ),
                 tip: vm.t(
                     "¡Listo! Ya puedes iniciar tu monitoreo fitosanitario en campo.",
@@ -2613,8 +2613,8 @@ struct TechInfoScreen: View {
                 icon: "square.stack.3d.up.fill",
                 title: vm.t("1. Arquitectura de dos etapas (Cascade Segmentation)", "1. Two-stage cascade segmentation architecture"),
                 body: vm.t(
-                    "GulupaScan desacopla el problema en dos redes secuenciales basadas en YOLO26n-seg:\n• Etapa A (gulupa_fruto.onnx · 480×480 · 3.1 MB): localiza el fruto, genera una máscara prototipo de 120×120 interpolada bilinealmente, recorta el fruto con margen del 10 % y sustituye el fondo por gris neutro RGB(128,128,128).\n• Etapa B (gulupa_lesiones.onnx · 640×640 · 3.2 MB): recibe únicamente el fruto aislado y segmenta a alta resolución tres patologías epidérmicas.",
-                    "GulupaScan decouples the problem into two sequential YOLO26n-seg networks:\n• Stage A (gulupa_fruto.onnx · 480×480 · 3.1 MB): locates the fruit, generates a bilinearly upsampled 120×120 prototype mask, crops the fruit with a 10% margin, and replaces the background with neutral gray RGB(128,128,128).\n• Stage B (gulupa_lesiones.onnx · 640×640 · 3.2 MB): receives only the isolated fruit and segments three epidermal pathologies at high resolution."
+                    "GulupaScan analiza la foto con dos redes YOLO26n-seg en cadena:\n• Modelo A (gulupa_fruto.onnx · 480×480 · int8 · \(ModeloInfo.mbFruto) MB): localiza el fruto, recorta con un margen del 10 % y pinta el fondo de gris RGB(114,114,114).\n• Modelo B (gulupa_lesiones.onnx · 640×640 · \(ModeloInfo.formato) · \(ModeloInfo.mbLesiones) MB): segmenta el fruto y las tres lesiones sobre ese recorte.\n• Plan B: si el modelo A no encuentra el fruto, el modelo B analiza la foto completa y se acepta si ve el fruto con confianza ≥ 0,5.",
+                    "GulupaScan analyzes the photo with two chained YOLO26n-seg networks:\n• Model A (gulupa_fruto.onnx · 480×480 · int8 · \(ModeloInfo.mbFruto) MB): locates the fruit, crops it with a 10% margin and paints the background gray RGB(114,114,114).\n• Model B (gulupa_lesiones.onnx · 640×640 · \(ModeloInfo.formato) · \(ModeloInfo.mbLesiones) MB): segments the fruit and the three lesions on that crop.\n• Fallback: if model A finds no fruit, model B analyzes the full photo, accepted when it sees the fruit with confidence ≥ 0.5."
                 )
             ),
             SectionItem(
@@ -2637,8 +2637,8 @@ struct TechInfoScreen: View {
                 icon: "microbe.fill",
                 title: vm.t("4. Patologías detectadas y agentes causales (Etapa B)", "4. Detected pathologies and causal agents (Stage B)"),
                 body: vm.t(
-                    "• Clase 0 — fruit: superficie epidérmica total del fruto.\n• Clase 1 — Sarna o Roña (Cladosporium cladosporioides): lesiones suberizadas corchosas pardas.\n• Clase 2 — Antracnosis (Colletotrichum gloeosporioides): manchas necróticas oscuras hundidas.\n• Clase 3 — Mancha de aceite / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): lesiones translúcidas acuosas.",
-                    "• Class 0 — fruit: total epidermal fruit surface.\n• Class 1 — Scab (Cladosporium cladosporioides): brownish corky suberized lesions.\n• Class 2 — Anthracnose (Colletotrichum gloeosporioides): sunken dark necrotic spots.\n• Class 3 — Oil spot / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): water-soaked translucent lesions."
+                    "• Clase 0 — fruit: superficie epidérmica total del fruto.\n• Clase 1 — Antracnosis (Colletotrichum gloeosporioides): manchas necróticas oscuras hundidas.\n• Clase 2 — Mancha de aceite / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): lesiones translúcidas acuosas.\n• Clase 3 — Sarna o Roña (Cladosporium cladosporioides): lesiones suberizadas corchosas pardas.",
+                    "• Class 0 — fruit: total epidermal fruit surface.\n• Class 1 — Anthracnose (Colletotrichum gloeosporioides): sunken dark necrotic spots.\n• Class 2 — Oil spot / Bacteriosis (Xanthomonas axonopodis pv. passiflorae): water-soaked translucent lesions.\n• Class 3 — Scab (Cladosporium cladosporioides): brownish corky suberized lesions."
                 )
             ),
             SectionItem(
@@ -2669,8 +2669,8 @@ struct TechInfoScreen: View {
                 icon: "shippingbox.fill",
                 title: vm.t("8. Criterios de clasificación comercial y exportación", "8. Commercial and export classification criteria"),
                 body: vm.t(
-                    "• Fruto Sano (< 1.0 % daño): Calidad Extra apta para exportación.\n• Daño Leve (1.0 – 5.0 %): Categoría I, requiere selección en poscosecha.\n• Daño Moderado (5.0 – 15.0 %): Categoría II, mercado nacional o agroindustria (pulpa).\n• Daño Severo (> 15.0 %): Descarte fitosanitario en campo.",
-                    "• Healthy Fruit (< 1.0% damage): Extra Quality suitable for export.\n• Light Damage (1.0 – 5.0%): Category I, requires post-harvest sorting.\n• Moderate Damage (5.0 – 15.0%): Category II, domestic market or pulp processing.\n• Severe Damage (> 15.0%): Field phytosanitary discard."
+                    "• Fruto sano (< 0,5 % de daño): Calidad Extra, apto para exportación.\n• Daño leve (0,5 – 10 %): Categoría I, requiere selección en poscosecha.\n• Daño moderado (10 – 30 %): Categoría II, mercado nacional o agroindustria (pulpa).\n• Daño severo (≥ 30 %): descarte fitosanitario.",
+                    "• Healthy fruit (< 0.5% damage): Extra Quality, suitable for export.\n• Light damage (0.5 – 10%): Category I, requires post-harvest sorting.\n• Moderate damage (10 – 30%): Category II, domestic market or pulp processing.\n• Severe damage (≥ 30%): phytosanitary discard."
                 )
             ),
             SectionItem(
@@ -2699,6 +2699,7 @@ struct TechInfoScreen: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    DesempenoCard()
                     ForEach(0..<sections.count, id: \.self) { idx in
                         let item = sections[idx]
                         let isExp = expanded.contains(idx)
@@ -2741,6 +2742,80 @@ struct TechInfoScreen: View {
             }
             .background(b.background)
         }
+    }
+}
+
+// Cifras de evaluación del modelo instalado (ModeloInfo.swift, generado por gulupa_v2/13_assets_app.py).
+// Equivale a la sección «Desempeño medido» de InfoScreens.kt en Android.
+struct DesempenoCard: View {
+    @EnvironmentObject var vm: AppViewModel
+
+    private func coma(_ x: Double, _ dec: Int) -> String {
+        let s = String(format: "%.\(dec)f", x)
+        return vm.lang == .spanish ? s.replacingOccurrences(of: ".", with: ",") : s
+    }
+
+    var body: some View {
+        let b = vm.brand
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "chart.bar.fill").foregroundStyle(b.dark).frame(width: 24)
+                Text(vm.t("Desempeño medido", "Measured performance"))
+                    .font(.subheadline.bold()).foregroundStyle(b.main)
+            }
+            Divider()
+            Text(vm.t("Medido con la misma cadena de la app sobre la partición de prueba: \(ModeloInfo.fotosPrueba) fotos de frutos que no se usaron para entrenar, con las lesiones dibujadas a mano. La severidad estimada se compara con la anotada en cada fruto.",
+                      "Measured with the app's own pipeline on the test split: \(ModeloInfo.fotosPrueba) fruit photos not used for training, with hand-drawn lesions. The estimated severity is compared with the annotated one for each fruit."))
+                .font(.footnote).foregroundStyle(b.text)
+            HStack(spacing: 8) {
+                tile(coma(ModeloInfo.sevCCC, 2), vm.t("concordancia de severidad (CCC)", "severity agreement (CCC)"))
+                tile(coma(ModeloInfo.sevMAE, 1) + " pp", vm.t("error medio de severidad", "mean severity error"))
+                tile(coma(ModeloInfo.gradoKappa, 2), vm.t("acuerdo en el grado (κ)", "grade agreement (κ)"))
+            }
+            Text(vm.t("Coincidencia de área por tipo de lesión (Dice de píxeles, de 0 a 1)",
+                      "Area overlap per lesion type (pixel Dice, 0 to 1)"))
+                .font(.footnote.bold()).foregroundStyle(b.text)
+            ForEach(ModeloInfo.porClase, id: \.en) { f in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(vm.t(f.es, f.en)).font(.footnote.bold()).foregroundStyle(b.text)
+                        Spacer()
+                        Text(coma(f.dice, 2)).font(.footnote.bold()).foregroundStyle(b.text)
+                    }
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(b.soft)
+                            Capsule().fill(b.main).frame(width: g.size.width * f.dice)
+                        }
+                    }
+                    .frame(height: 8)
+                    Text("IoU \(coma(f.iou, 2)) · AP50 \(coma(f.ap50, 2)) · n = \(f.n) " + vm.t("lesiones", "lesions"))
+                        .font(.caption2).foregroundStyle(b.textSoft)
+                }
+            }
+            Text(vm.t("La antracnosis es la lesión que peor se delimita: el modelo encuentra menos de la mitad de su área y a veces la confunde con mancha de aceite. Confirma a simple vista los frutos con lesiones oscuras.",
+                      "Anthracnose is the hardest lesion to outline: the model finds less than half of its area and sometimes confuses it with oil spot. Confirm fruits with dark lesions by eye."))
+                .font(.caption).foregroundStyle(b.text)
+                .padding(10)
+                .background(b.soft)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .padding(16)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(b.border, lineWidth: 1))
+    }
+
+    private func tile(_ valor: String, _ etiqueta: String) -> some View {
+        let b = vm.brand
+        return VStack(spacing: 4) {
+            Text(valor).font(.title3.bold()).foregroundStyle(b.main)
+            Text(etiqueta).font(.caption2).foregroundStyle(b.textSoft).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 84)
+        .padding(.horizontal, 4)
+        .background(b.soft)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -2996,10 +3071,10 @@ struct SettingsScreen: View {
                         vm.t("Etapa B (Lesiones)", "Stage B (Lesions)"),
                         value: vm.settings.resolution.multiTile
                             ? "gulupa_lesiones.onnx (640×640 × 5 = 1280×1280 ef.)"
-                            : "gulupa_lesiones.onnx (Tensor 640×640 INT8)"
+                            : "gulupa_lesiones.onnx (Tensor 640×640 FP32)"
                     )
-                    LabeledContent(vm.t("Precisión INT8 (IoU)", "INT8 Accuracy (IoU)"), value: "98.1% (A) · 90.2% (B)")
-                    LabeledContent(vm.t("Versión", "Version"), value: "0.3.0")
+                    LabeledContent(vm.t("Paridad con PyTorch (IoU)", "Parity with PyTorch (IoU)"), value: "98.1% (A, INT8) · 98.3% (B, FP32)")
+                    LabeledContent(vm.t("Versión", "Version"), value: "0.4.0")
                 }
             }
             .scrollContentBackground(.hidden)

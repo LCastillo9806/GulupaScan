@@ -280,10 +280,10 @@ enum Classification: String, Codable {
 
     func subtitle(_ lang: AppLanguage) -> String {
         switch self {
-        case .HEALTHY: return lang == .english ? "Export suitable (< 1% damage)" : "Apto para exportación (< 1% de daño)"
-        case .LIGHT: return lang == .english ? "Check sorting criteria (1 – 5%)" : "Revisar criterios de selección (1 – 5%)"
-        case .MODERATE: return lang == .english ? "National market or processing (5 – 15%)" : "Mercado nacional o agroindustria (5 – 15%)"
-        case .SEVERE: return lang == .english ? "Discard for fresh market (> 15%)" : "Descarte para consumo en fresco (> 15%)"
+        case .HEALTHY: return lang == .english ? "Export suitable (< 0.5% damage)" : "Apto para exportación (< 0,5 % de daño)"
+        case .LIGHT: return lang == .english ? "Check sorting criteria (0.5 – 10%)" : "Revisar criterios de selección (0,5 – 10 %)"
+        case .MODERATE: return lang == .english ? "National market or processing (10 – 30%)" : "Mercado nacional o agroindustria (10 – 30 %)"
+        case .SEVERE: return lang == .english ? "Discard for fresh market (≥ 30%)" : "Descarte para consumo en fresco (≥ 30 %)"
         }
     }
 
@@ -326,10 +326,12 @@ enum Severity {
     }
 
     static func classify(_ analysis: Analysis) -> Classification {
+        // Mismos umbrales que Severity.classify en Android
+        if analysis.isHealthy || analysis.harmfulDamages.isEmpty { return .HEALTHY }
         let total = analysis.totalDamagePct
-        if analysis.isHealthy || total < 1.0 { return .HEALTHY }
-        if total < 5.0 { return .LIGHT }
-        if total < 15.0 { return .MODERATE }
+        if total < 2.0 { return analysis.diseaseName != nil ? .LIGHT : .HEALTHY }
+        if total < 10.0 { return .LIGHT }
+        if total < 30.0 { return .MODERATE }
         return .SEVERE
     }
 

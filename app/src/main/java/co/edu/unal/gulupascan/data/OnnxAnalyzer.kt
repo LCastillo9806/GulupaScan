@@ -38,12 +38,17 @@ object ConfigGulupa {
     const val LADO_MAXIMO_FOTO = 2048
     const val MARGEN_RECORTE = 0.10f
     const val HOLGURA_FONDO = 0.004f
-    val COLOR_FONDO = Color.rgb(128, 128, 128)
+    // Gris 114: el mismo con el que se entrenó el modelo de lesiones v2 (fondo fuera del fruto)
+    val COLOR_FONDO = Color.rgb(114, 114, 114)
     const val RELLENO_LETTERBOX = 114
     const val UMBRAL_SANO = 0.5f
+    // Plan B: si el localizador no ve el fruto, el modelo de lesiones analiza la foto completa
+    // y se acepta solo si él mismo detecta el fruto con al menos esta confianza
+    const val CONFIANZA_RESPALDO = 0.5f
 
     const val ID_FRUTO = 0
-    val LESIONES = mapOf(1 to DamageCatalog.SCAB, 2 to DamageCatalog.ANTHRACNOSE, 3 to DamageCatalog.OIL_SPOT)
+    // Orden de clases del modelo de lesiones v2 (GulupaScan v2, YOLO26n-seg): 0 fruit, 1 anthracnose, 2 oil_spot, 3 scab
+    val LESIONES = mapOf(1 to DamageCatalog.ANTHRACNOSE, 2 to DamageCatalog.OIL_SPOT, 3 to DamageCatalog.SCAB)
     val NOMBRES_ES = mapOf(
         DamageCatalog.SCAB to "Sarna",
         DamageCatalog.ANTHRACNOSE to "Antracnosis",
@@ -166,7 +171,7 @@ class ModeloSegmentacion(context: Context, archivo: String, private val lado: In
 }
 
 /**
- * Analizador con modelos ONNX int8 ejecutados localmente en el dispositivo (sin internet).
+ * Analizador con modelos ONNX (fruto int8, lesiones fp32) ejecutados localmente en el dispositivo (sin internet).
  */
 class OnnxLocalAnalyzer(
     private val context: Context,
@@ -197,12 +202,20 @@ class OnnxLocalAnalyzer(
         val t0 = System.currentTimeMillis()
         val foto = reducir(originalBmp, resolution.maxSidePx)
         val mFruto = getOrInitFruto()
-        val (recorte, frutoOk, confFruto) = recortarFruto(mFruto, foto)
+        var (recorte, frutoOk, confFruto) = recortarFruto(mFruto, foto)
         val tFruto = System.currentTimeMillis() - t0
-        if (!frutoOk) throw NoFruitException()
 
         val t1 = System.currentTimeMillis()
         val mLesiones = getOrInitLesiones()
+        if (!frutoOk) {
+            // Plan B: foto ya recortada o fondo inusual. El modelo de lesiones también segmenta el fruto (clase 0).
+            val confRespaldo = mLesiones.predecir(foto).first
+                .filter { it.clase == ConfigGulupa.ID_FRUTO }
+                .maxOfOrNull { it.confianza } ?: 0f
+            if (confRespaldo < ConfigGulupa.CONFIANZA_RESPALDO) throw NoFruitException()
+            recorte = foto
+            confFruto = confRespaldo
+        }
         val (deteccionesBase, lb) = mLesiones.predecir(recorte)
         val detecciones = deteccionesBase.toMutableList()
 
@@ -377,9 +390,9 @@ class OnnxLocalAnalyzer(
         res.getPixels(pixeles, 0, w, 0, 0, w, h)
 
         val coloresAlpha = mapOf(
-            1 to 0x88E53935.toInt(), // Scab (Rojo)
-            2 to 0x888E24AA.toInt(), // Anthracnose (Morado oscuro)
-            3 to 0x88FB8C00.toInt(), // Oil spot (Naranja)
+            1 to 0x888E24AA.toInt(), // Anthracnose (Morado oscuro)
+            2 to 0x88FB8C00.toInt(), // Oil spot (Naranja)
+            3 to 0x88E53935.toInt(), // Scab (Rojo)
         )
 
         for (d in dets) {
