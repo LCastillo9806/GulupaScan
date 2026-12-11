@@ -1,0 +1,1 @@
+{"arq": "segformer_b2", "lado": 1024, "epocas": 80, "minutos": 234.4, "lote": 2, "acumulacion": 2, "best_val_mIoU_les": 0.4340484717299156, "params_M": 24.723397}

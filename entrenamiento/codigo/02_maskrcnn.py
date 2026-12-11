@@ -92,8 +92,10 @@ def evaluar(m, paths, split):
 def main():
     ep = int(sys.argv[1]) if len(sys.argv) > 1 else 40
     os.makedirs(OUT, exist_ok=True)
+    if os.path.exists(os.path.join(OUT, 'fin.json')):
+        print('ya existe'); return
     torch.manual_seed(0); random.seed(0); np.random.seed(0)
-    tr = torch.utils.data.DataLoader(DS('train', True), batch_size=2, shuffle=True, num_workers=4,
+    tr = torch.utils.data.DataLoader(DS('train', True), batch_size=2, shuffle=True, num_workers=2, persistent_workers=True,
                                      collate_fn=juntar)
     vpaths = sorted(glob.glob(os.path.join(R, 'ds', 'multi', 'val', 'images', '*.jpg')))
     m = modelo().to(DEV)
@@ -102,8 +104,15 @@ def main():
     it_tot = ep * len(tr); warm = 300
     sch = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(1, (i + 1) / warm) * 0.5 * (1 + math.cos(math.pi * i / it_tot)))
     scaler = torch.amp.GradScaler()
-    best, hist, t0 = -1, [], time.time()
-    for e in range(ep):
+    best, hist, t0, e0, previo = -1, [], time.time(), 0, 0.0
+    ck = os.path.join(OUT, 'last.pth')
+    if os.path.exists(ck):  # reanudar tras un corte
+        c = torch.load(ck, map_location=DEV, weights_only=False)
+        m.load_state_dict(c['m']); opt.load_state_dict(c['opt']); sch.load_state_dict(c['sch']); scaler.load_state_dict(c['scaler'])
+        best, hist, e0, previo = c['best'], c['hist'], c['e'], c.get('min', 0.0)
+        torch.manual_seed(e0); random.seed(e0); np.random.seed(e0)
+        print(f'reanudando desde la época {e0}', flush=True)
+    for e in range(e0, ep):
         m.train(); tl = 0
         for imgs, tg in tr:
             imgs = [i.to(DEV) for i in imgs]; tg = [{k: v.to(DEV) for k, v in t.items()} for t in tg]
@@ -120,8 +129,10 @@ def main():
         print(hist[-1], flush=True)
         if map_m == map_m and map_m > best:
             best = map_m; torch.save(m.state_dict(), os.path.join(OUT, 'best.pth'))
+        torch.save(dict(m=m.state_dict(), opt=opt.state_dict(), sch=sch.state_dict(), scaler=scaler.state_dict(), best=best, hist=hist,
+                        e=e + 1, min=previo + (time.time() - t0) / 60), ck + '.tmp'); os.replace(ck + '.tmp', ck)
     json.dump(hist, open(os.path.join(OUT, 'historial.json'), 'w'), indent=1)
-    json.dump(dict(modelo='maskrcnn_resnet50_fpn_v2', epocas=ep, minutos=round((time.time() - t0) / 60, 1),
+    json.dump(dict(modelo='maskrcnn_resnet50_fpn_v2', epocas=ep, minutos=round(previo + (time.time() - t0) / 60, 1),
                    best_val=best), open(os.path.join(OUT, 'fin.json'), 'w'))
 
 

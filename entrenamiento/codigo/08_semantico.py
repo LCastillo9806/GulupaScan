@@ -152,7 +152,9 @@ def main():
     if os.path.exists(os.path.join(out, 'fin.json')):
         print('ya existe'); return
     torch.manual_seed(0); random.seed(0); np.random.seed(0)
-    tr = torch.utils.data.DataLoader(DS('train', lado, True), batch_size=4, shuffle=True, num_workers=4, drop_last=True, persistent_workers=True)
+    # SegFormer a 1024 no cabe en 12 GB con lote 4: lote 2 y acumulación de 2 pasos (lote efectivo 4 en ambos)
+    bs = int(os.environ.get('SEM_BS', 2 if 'segformer' in arq else 4)); acum = max(1, 4 // bs)
+    tr = torch.utils.data.DataLoader(DS('train', lado, True), batch_size=bs, shuffle=True, num_workers=4, drop_last=True, persistent_workers=True)
     m = ARQ[arq]().to(DEV)
     # pesos de clase ~ 1/sqrt(frecuencia), estimados sobre train
     cnt = np.zeros(5)
@@ -161,16 +163,25 @@ def main():
     pesos = torch.tensor((cnt.sum() / np.maximum(cnt, 1)) ** 0.5, dtype=torch.float32); pesos /= pesos.mean()
     crit = Perdida(pesos.to(DEV))
     opt = torch.optim.AdamW(m.parameters(), lr=3e-4 if 'segformer' in arq else 5e-4, weight_decay=1e-2)
-    tot = ep * len(tr); warm = 200
+    pasos = len(tr) // acum; tot = ep * pasos; warm = 200
     sch = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(1, (i + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(i, tot) / tot)))
-    scaler = torch.amp.GradScaler(); best = -1; hist = []; t0 = time.time()
-    for e in range(ep):
-        m.train(); tl = 0
-        for x, y in tr:
+    scaler = torch.amp.GradScaler(); best = -1; hist = []; t0 = time.time(); e0 = 0; previo = 0.0
+    ck = os.path.join(out, 'last.pth')
+    if os.path.exists(ck):  # reanudar tras un corte
+        c = torch.load(ck, map_location=DEV, weights_only=False)
+        m.load_state_dict(c['m']); opt.load_state_dict(c['opt']); sch.load_state_dict(c['sch']); scaler.load_state_dict(c['scaler'])
+        best, hist, e0, previo = c['best'], c['hist'], c['e'], c.get('min', 0.0)
+        torch.manual_seed(e0); random.seed(e0); np.random.seed(e0)
+        print(f'reanudando desde la época {e0}', flush=True)
+    for e in range(e0, ep):
+        m.train(); tl = 0; opt.zero_grad()
+        for k, (x, y) in enumerate(tr):
             x, y = x.to(DEV), y.to(DEV)
             with torch.autocast('cuda', dtype=torch.float16):
                 loss = crit(m(x), y)
-            opt.zero_grad(); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sch.step(); tl += loss.item()
+            scaler.scale(loss / acum).backward(); tl += loss.item()
+            if (k + 1) % acum == 0:
+                scaler.step(opt); scaler.update(); opt.zero_grad(); sch.step()
         if (e + 1) % 4 == 0 or e == ep - 1:
             iou, mi = miou_val(m, lado)
         else:
@@ -178,8 +189,10 @@ def main():
         hist.append(dict(epoch=e + 1, loss=tl / len(tr), mIoU_les_val=mi, iou=list(map(float, iou)))); print(hist[-1], flush=True)
         if mi == mi and mi > best:
             best = mi; torch.save(m.state_dict(), os.path.join(out, 'best.pth'))
+        torch.save(dict(m=m.state_dict(), opt=opt.state_dict(), sch=sch.state_dict(), scaler=scaler.state_dict(), best=best, hist=hist,
+                        e=e + 1, min=previo + (time.time() - t0) / 60), ck + '.tmp'); os.replace(ck + '.tmp', ck)
     json.dump(hist, open(os.path.join(out, 'historial.json'), 'w'), indent=1)
-    json.dump(dict(arq=arq, lado=lado, epocas=ep, minutos=round((time.time() - t0) / 60, 1), best_val_mIoU_les=best,
+    json.dump(dict(arq=arq, lado=lado, epocas=ep, minutos=round(previo + (time.time() - t0) / 60, 1), lote=bs, acumulacion=acum, best_val_mIoU_les=best,
                    params_M=sum(p.numel() for p in m.parameters()) / 1e6), open(os.path.join(out, 'fin.json'), 'w'))
 
 

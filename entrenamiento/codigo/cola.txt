@@ -6,4 +6,5 @@ yolo11n-seg.pt multi 640 E1_yolo11n_640 150 8
 yolov8n-seg.pt multi 640 E1_yolov8n_640 150 8
 yolo26n-seg.pt fruto 640 E2A_yolo26n_fruto 80 8
 yolo26s-seg.pt lesiones 1024 E2B_yolo26s_lesiones_1024 150 4
-yolo26s-cls.pt cls 320 E3_yolo26s_cls 100 32
+# yolo26s-cls.pt cls 320 E3_yolo26s_cls 100 32
+yolo11s-seg.pt lesiones 1024 E2B_yolo11s_lesiones_1024 150 4

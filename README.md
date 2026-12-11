@@ -12,7 +12,7 @@
 
 **Tesis de Maestría** · *Luis Alberto Castillo Sanabria*
 
-[Manual Técnico y de Usuario](./docs/MANUAL_USUARIO_Y_TECNICO.md) · [Explorar Modelos ONNX](./models/README.md) · [Informe del modelo v2](./docs/informe/INFORME_GulupaScan_v2.md) · [Artículo IEEE](./docs/articulo/README.md) · [Presentación interactiva](./docs/presentacion/README.md) · [Descargar APK (Actions)](https://github.com/LCastillo9806/GulupaScan/actions) · [Guía de Reproducción](#5-instalación-y-ejecución-paso-a-paso) · [Cómo Citar](#8-cómo-citar-esta-investigación--how-to-cite)
+[Manual Técnico y de Usuario](./docs/MANUAL_USUARIO_Y_TECNICO.md) · [Explorar Modelos ONNX](./models/README.md) · [Informe del modelo v2](./docs/informe/INFORME_GulupaScan_v2.md) · [Informe con los 11 modelos](./docs/informe/INFORME_ronda2_11_modelos.md) · [Artículo IEEE](./docs/articulo/README.md) · [Presentación interactiva](./docs/presentacion/README.md) · [Descargar APK (Actions)](https://github.com/LCastillo9806/GulupaScan/actions) · [Guía de Reproducción](#5-instalación-y-ejecución-paso-a-paso) · [Cómo Citar](#8-cómo-citar-esta-investigación--how-to-cite)
 
 </div>
 
@@ -93,7 +93,7 @@ El Modelo B de la versión 0.4.0 es un YOLO26n-seg entrenado con 883 fotos anota
 
 - **Por lesión** (Dice de píxeles): sarna 0,88, mancha de aceite 0,78, antracnosis 0,49.
 - **Tiempo:** unos 0,3 s por foto en el emulador de Pixel 8; Android e iOS dan la misma severidad (diferencia ≤ 0,3 pp).
-- **Documentos:** [informe completo](./docs/informe/INFORME_GulupaScan_v2.md) · [artículo IEEE (Word, PDF y LaTeX)](./docs/articulo/README.md) · [código y resultados del entrenamiento](./entrenamiento/README.md).
+- **Documentos:** [informe completo](./docs/informe/INFORME_GulupaScan_v2.md) · [informe actualizado con los 11 modelos (ronda 2, también en PDF)](./docs/informe/INFORME_ronda2_11_modelos.md) · [artículo IEEE (Word, PDF y LaTeX)](./docs/articulo/README.md) · [código y resultados del entrenamiento](./entrenamiento/README.md).
 
 ---
 

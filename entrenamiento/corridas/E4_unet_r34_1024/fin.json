@@ -1,0 +1,1 @@
+{"arq": "unet_r34", "lado": 1024, "epocas": 80, "minutos": 93.1, "lote": 4, "acumulacion": 1, "best_val_mIoU_les": 0.4747630367312638, "params_M": 24.436949}

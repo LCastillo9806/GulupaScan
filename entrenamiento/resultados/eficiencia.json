@@ -46,5 +46,11 @@
   "GFLOPs": 106.966181888,
   "onnx_MB": 50.70321559906006,
   "lat_cpu_onnx_ms": 613.6314266666886
+ },
+ "E2_E2A_yolo26n_fruto+E2B_yolo11s_lesiones_1024": {
+  "params_M": 13.1662,
+  "GFLOPs": 95.895447552,
+  "onnx_MB": 49.542274475097656,
+  "lat_cpu_onnx_ms": 562.3177733349925
  }
 }
