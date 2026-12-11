@@ -146,6 +146,17 @@ YOLO26n casi no tiene sesgo (+0,4 pp), mientras que los cuatro modelos de la ron
 
 La Figura S5 muestra la misma dispersión para los 11 modelos. Los errores grandes se concentran en los frutos con antracnosis o con daños combinados en todas las arquitecturas.
 
+La prueba pareada (1000 remuestreos por imagen) compara cada modelo nuevo con YOLO26n. La diferencia es YOLO26n menos el otro modelo: en MAE, un valor negativo favorece a YOLO26n.
+
+| Frente a YOLO26n | Δ mAP50-95 lesiones | Δ MAE (pp) | Δ CCC |
+| --- | --- | --- | --- |
+| 2 etapas YOLO26n → YOLO11s | +0,012 (p = 0,50) | −0,59 (p = 0,55) | +0,041 (p = 0,51) |
+| Mask R-CNN | −0,010 (p = 0,45) | **−2,76 (p = 0,038)** | **+0,128 (p = 0,040)** |
+| U-Net ResNet34 | **+0,057 (p = 0,010)** | −1,16 (p = 0,084) | +0,036 (p = 0,26) |
+| SegFormer-B2 | **+0,067 (p = 0,002)** | **−1,76 (p = 0,030)** | +0,041 (p = 0,17) |
+
+En negrita, las diferencias significativas al 5 %. YOLO26n es significativamente mejor que Mask R-CNN en severidad y que los dos semánticos en mAP. Ningún modelo nuevo es significativamente mejor que YOLO26n en ninguna métrica.
+
 ### Diagnóstico del fruto
 
 Si la app solo tuviera que decir qué daño domina en el fruto, YOLO26n acierta en 83,5 % de los frutos (F1 macro 0,822), seguido de U-Net (82,6 %), SegFormer (80,7 %) y Mask R-CNN (75,2 %) (Figura S6).
@@ -158,17 +169,6 @@ Si la app solo tuviera que decir qué daño domina en el fruto, YOLO26n acierta 
 | Mask R-CNN R50-FPN v2 | 0,752 | 0,740 | 0,90 / 0,78 | 0,72 / 0,89 | **1,00** / 0,80 |
 
 La presencia de un daño se cuenta cuando el modelo predice al menos una lesión de esa clase con confianza suficiente. YOLO26n es el más específico: casi no anuncia daños que no hay. Los semánticos y Mask R-CNN son más sensibles y anuncian más daños falsos. Para un productor, un falso aviso de antracnosis cuesta más que una lesión pequeña sin detectar, lo que también favorece a YOLO26n.
-
-La prueba pareada (1000 remuestreos por imagen) compara cada modelo nuevo con YOLO26n. La diferencia es YOLO26n menos el otro modelo: en MAE, un valor negativo favorece a YOLO26n.
-
-| Frente a YOLO26n | Δ mAP50-95 lesiones | Δ MAE (pp) | Δ CCC |
-| --- | --- | --- | --- |
-| 2 etapas YOLO26n → YOLO11s | +0,012 (p = 0,50) | −0,59 (p = 0,55) | +0,041 (p = 0,51) |
-| Mask R-CNN | −0,010 (p = 0,45) | **−2,76 (p = 0,038)** | **+0,128 (p = 0,040)** |
-| U-Net ResNet34 | **+0,057 (p = 0,010)** | −1,16 (p = 0,084) | +0,036 (p = 0,26) |
-| SegFormer-B2 | **+0,067 (p = 0,002)** | **−1,76 (p = 0,030)** | +0,041 (p = 0,17) |
-
-En negrita, las diferencias significativas al 5 %. YOLO26n es significativamente mejor que Mask R-CNN en severidad y que los dos semánticos en mAP. Ningún modelo nuevo es significativamente mejor que YOLO26n en ninguna métrica.
 
 ## Eficiencia
 
