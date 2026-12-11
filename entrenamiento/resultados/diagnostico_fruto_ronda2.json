@@ -1,0 +1,178 @@
+{
+ "E1_yolo26n_640": {
+  "exactitud": 0.8348623853211009,
+  "f1_macro": 0.8218370681605975,
+  "presencia": {
+   "anthracnose": {
+    "sensibilidad": 0.75,
+    "especificidad": 0.9325842696629213
+   },
+   "oil_spot": {
+    "sensibilidad": 0.6037735849056604,
+    "especificidad": 0.9821428571428571
+   },
+   "scab": {
+    "sensibilidad": 0.9393939393939394,
+    "especificidad": 0.9736842105263158
+   }
+  },
+  "matriz": [
+   [
+    22,
+    1,
+    0,
+    0
+   ],
+   [
+    1,
+    12,
+    1,
+    1
+   ],
+   [
+    4,
+    7,
+    29,
+    2
+   ],
+   [
+    1,
+    0,
+    0,
+    28
+   ]
+  ]
+ },
+ "E1_maskrcnn_r50": {
+  "exactitud": 0.7522935779816514,
+  "f1_macro": 0.7402157463133072,
+  "presencia": {
+   "anthracnose": {
+    "sensibilidad": 0.9,
+    "especificidad": 0.7752808988764045
+   },
+   "oil_spot": {
+    "sensibilidad": 0.7169811320754716,
+    "especificidad": 0.8928571428571429
+   },
+   "scab": {
+    "sensibilidad": 1.0,
+    "especificidad": 0.8026315789473685
+   }
+  },
+  "matriz": [
+   [
+    16,
+    3,
+    1,
+    3
+   ],
+   [
+    1,
+    12,
+    2,
+    0
+   ],
+   [
+    1,
+    14,
+    25,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    29
+   ]
+  ]
+ },
+ "E4_unet_r34_1024": {
+  "exactitud": 0.8256880733944955,
+  "f1_macro": 0.8111644815757908,
+  "presencia": {
+   "anthracnose": {
+    "sensibilidad": 0.95,
+    "especificidad": 0.8089887640449438
+   },
+   "oil_spot": {
+    "sensibilidad": 0.8301886792452831,
+    "especificidad": 0.875
+   },
+   "scab": {
+    "sensibilidad": 0.9696969696969697,
+    "especificidad": 0.868421052631579
+   }
+  },
+  "matriz": [
+   [
+    18,
+    4,
+    0,
+    1
+   ],
+   [
+    0,
+    12,
+    3,
+    0
+   ],
+   [
+    0,
+    9,
+    31,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    29
+   ]
+  ]
+ },
+ "E4_segformer_b2_1024": {
+  "exactitud": 0.8073394495412844,
+  "f1_macro": 0.7844117968764166,
+  "presencia": {
+   "anthracnose": {
+    "sensibilidad": 0.95,
+    "especificidad": 0.8764044943820225
+   },
+   "oil_spot": {
+    "sensibilidad": 0.8301886792452831,
+    "especificidad": 0.8392857142857143
+   },
+   "scab": {
+    "sensibilidad": 0.9696969696969697,
+    "especificidad": 0.631578947368421
+   }
+  },
+  "matriz": [
+   [
+    15,
+    1,
+    1,
+    6
+   ],
+   [
+    0,
+    11,
+    3,
+    1
+   ],
+   [
+    0,
+    7,
+    33,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    29
+   ]
+  ]
+ }
+}

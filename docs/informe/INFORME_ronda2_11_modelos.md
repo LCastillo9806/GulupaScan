@@ -2,7 +2,7 @@
 
 11 de diciembre de 2026 · Luis Alberto Castillo Sanabria, Jesús Enrique Flores-Riera, Diego Humberto Lavado González y Daniel Felipe Ahumada Hernández · Universidad Nacional de Colombia
 
-Este informe amplía el [informe de la ronda 1](INFORME_GulupaScan_v2.md). Las cifras salen de `entrenamiento/resultados/` y las figuras de `entrenamiento/figuras/ronda2/`.
+Este informe amplía el [informe de la ronda 1](INFORME_GulupaScan_v2.md). Las cifras salen de `entrenamiento/resultados/` y las figuras de `entrenamiento/figuras/informe_11_modelos/`. Las Figuras 1 a 13 son las principales; las S1 a S9, el material suplementario, al final.
 
 ## Resumen
 
@@ -26,6 +26,20 @@ Los 11 modelos se entrenaron con los mismos datos y se midieron con el mismo eva
 - **Incertidumbre:** intervalos de confianza del 95 % por bootstrap de imágenes. Cada modelo nuevo se compara con YOLO26n mediante un bootstrap pareado por imagen con 1000 remuestreos.
 - **Modelos semánticos:** clasifican cada píxel. Para medirlos con el mismo evaluador, sus lesiones se convierten en instancias por componentes conexos.
 
+![Figura 1. Conjunto anotado](../../entrenamiento/figuras/informe_11_modelos/Figura1_dataset.png)
+
+*Figura 1. Conjunto anotado. (a) Instancias por clase y partición. (b) Frutos según el daño anotado. (c) Píxeles anotados por clase y partición, en escala logarítmica, con el número exacto junto a cada barra y el total (Σ) junto a cada clase. (d) Composición del área total de fruto. (e) Tamaño de cada lesión en % del fruto (escala log; punto = mediana, barra = rango intercuartílico). (f) Severidad por fruto afectado, total y por clase (línea = mediana).*
+
+![Figura 2. Ejemplos anotados](../../entrenamiento/figuras/informe_11_modelos/Figura2_ejemplos_anotados.png)
+
+*Figura 2. Ejemplos anotados: fruto sano, antracnosis, mancha de aceite, roña y daños combinados. Arriba, la imagen; abajo, el contorno del fruto (verde) y las lesiones. Debajo de cada ejemplo se indican la severidad por clase, el número de lesiones y la severidad total.*
+
+La severidad se calcula igual para todos los modelos: se segmenta el fruto, se quitan el fondo y las lesiones fuera del fruto, y se divide el área dañada por el área del fruto (Figura 3).
+
+![Figura 3. Cadena de segmentación y severidad](../../entrenamiento/figuras/informe_11_modelos/Figura3_cadena_segmentacion_severidad.png)
+
+*Figura 3. Cadena de segmentación y cálculo de severidad con YOLO26n-seg en imágenes de prueba. Columnas: (1) imagen de entrada; (2) máscara del fruto; (3) recorte sin fondo; (4) instancias de lesión; (5) tejido sano (verde claro) frente a tejido dañado por clase; (6) severidad estimada frente a anotada, desglosada por daño.*
+
 ## Modelos comparados
 
 Los 11 modelos cubren cuatro maneras de resolver el problema: un detector YOLO de una etapa, una cadena de dos etapas, un detector de dos fases (Mask R-CNN) y la segmentación semántica píxel a píxel.
@@ -41,6 +55,10 @@ Los 11 modelos cubren cuatro maneras de resolver el problema: un detector YOLO d
 | Mask R-CNN R50-FPN v2 | Instancias, dos fases (torchvision) | lado menor 800 px | 45,9 | 24 épocas, lote 2, SGD | 2 |
 | U-Net ResNet34 | Semántico, 5 clases de píxel | 1024 px | 24,4 | 80 épocas, lote 4 | 2 |
 | SegFormer-B2 | Semántico, 5 clases de píxel | 1024 px | 24,7 | 80 épocas, lote 2 × 2 pasos | 2 |
+
+![Figura 4. Cuatro estrategias](../../entrenamiento/figuras/informe_11_modelos/Figura4_estrategias.png)
+
+*Figura 4. Las cuatro estrategias comparadas. Cada carril parte de la misma foto y termina en el mismo cálculo de severidad. Una etapa: un detector YOLO segmenta a la vez fruto y lesiones. Dos etapas: un modelo encuentra el fruto, se recorta con fondo gris y un segundo modelo segmenta las lesiones a 1024 px. Dos fases: Mask R-CNN propone regiones y luego clasifica y segmenta cada una. Semántico: cada píxel recibe una de cinco clases y las lesiones salen de los componentes conexos.*
 
 Todos parten de pesos preentrenados (COCO para YOLO y Mask R-CNN, ImageNet para los semánticos). Los semánticos se entrenaron con entropía cruzada ponderada por clase más pérdida Dice. SegFormer acumula gradientes de 2 pasos porque con lote 4 a 1024 px no cabe en los 12 GB de la GPU.
 
@@ -62,15 +80,15 @@ La cadena de dos etapas con YOLO26s tiene la mejor severidad (CCC 0,898, MAE 4,6
 | SegFormer-B2 | 0,245 | 0,492 | 7,03 | 0,843 [0,747–0,912] | 0,854 | 379 |
 | Mask R-CNN R50-FPN v2 | **0,322** | 0,535 | 8,03 | 0,756 [0,587–0,891] | 0,783 | 364 |
 
-En negrita, el mejor valor de cada columna. Los intervalos de CCC se solapan mucho: con 109 fotos, la mayoría de las diferencias entre modelos YOLO no son significativas.
+En negrita, el mejor valor de cada columna. Los intervalos de CCC se solapan mucho: con 109 fotos, la mayoría de las diferencias entre modelos YOLO no son significativas. La Figura S7 resume las 13 métricas de los 11 modelos en un solo mapa.
 
 Los modelos semánticos pierden en mAP (0,245–0,254) porque el AP castiga que una lesión salga partida en varios componentes, aunque los píxeles estén bien. Por eso U-Net iguala a YOLO26n en mIoU de píxel y queda muy por debajo en mAP. Su F1 de lesiones también es bajo: 0,289 en U-Net y 0,214 en SegFormer, frente a 0,447 en YOLO26n.
 
-La figura R1 resume el compromiso entre precisión y velocidad. YOLO26n está en la esquina buena de los dos paneles: alto y a la izquierda.
+La Figura 5 resume el compromiso entre precisión y velocidad. YOLO26n está en la esquina buena de los dos paneles: alto y a la izquierda.
 
-![Figura R1: precisión y concordancia de severidad frente a la latencia](../../entrenamiento/figuras/ronda2/FiguraR1_precision_vs_latencia.png)
+![Figura 5: precisión y concordancia de severidad frente a la latencia](../../entrenamiento/figuras/informe_11_modelos/Figura5_precision_vs_latencia.png)
 
-*Figura R1. (a) mAP50-95 de máscaras de lesiones y (b) CCC de severidad frente a la latencia en GPU, en escala logarítmica, para los 11 modelos. Las barras son intervalos de confianza del 95 % por bootstrap. El color indica la familia; YOLO26n es el punto más grande.*
+*Figura 5. (a) mAP50-95 de máscaras de lesiones y (b) CCC de severidad frente a la latencia en GPU, en escala logarítmica, para los 11 modelos. Las barras son intervalos de confianza del 95 % por bootstrap. El color indica la familia; YOLO26n es el punto más grande.*
 
 ## Resultados por daño
 
@@ -86,11 +104,13 @@ Ningún modelo gana en los tres daños. La roña es fácil para todos los detect
 - **Roña:** los semánticos son los peores en AP50-95 (U-Net 0,382, SegFormer 0,448, frente a 0,541 de YOLO26n). Las lesiones de roña son pequeñas y separadas, justo donde contar instancias favorece a YOLO y a Mask R-CNN (0,595).
 - **Mancha de aceite:** su AP50-95 no pasa de 0,196 en ningún modelo, aunque el Dice llegue a 0,765. El modelo pinta bien el área, pero no la parte en las mismas manchas que el anotador.
 
-![Figura R2: métricas por daño](../../entrenamiento/figuras/ronda2/FiguraR2_metricas_por_clase.png)
+![Figura 6: métricas por daño](../../entrenamiento/figuras/informe_11_modelos/Figura6_metricas_por_dano.png)
 
-*Figura R2. (a) AP50-95 de máscara y (b) Dice de píxel por daño para los 11 modelos, ordenados de abajo arriba por mAP50-95 de lesiones. Los nombres en color son los modelos de la ronda 2.*
+*Figura 6. (a) AP50-95 de máscara y (b) Dice de píxel por daño para los 11 modelos, ordenados de abajo arriba por mAP50-95 de lesiones. Los nombres en color son los modelos de la ronda 2.*
 
-La confusión de píxeles (figura R3) explica la mayor diferencia entre arquitecturas:
+Las curvas de precisión–sensibilidad (Figura S3) y la sensibilidad según el tamaño de la lesión (Figura S4) muestran lo mismo: los cuatro modelos encuentran casi todas las lesiones de roña grandes, y fallan sobre todo en lesiones de antracnosis y mancha de aceite de menos del 1 % del fruto.
+
+La confusión de píxeles (Figura 7) explica la mayor diferencia entre arquitecturas:
 
 | Error de píxeles (% de la fila anotada) | YOLO26n | Mask R-CNN | U-Net | SegFormer |
 | --- | --- | --- | --- | --- |
@@ -101,17 +121,17 @@ La confusión de píxeles (figura R3) explica la mayor diferencia entre arquitec
 
 U-Net reparte el error de forma más simétrica entre antracnosis y mancha de aceite. YOLO26n y Mask R-CNN tienden a llamar antracnosis a todo daño grande y oscuro.
 
-![Figura R3: confusión de píxeles](../../entrenamiento/figuras/ronda2/FiguraR3_confusion_pixeles.png)
+![Figura 7: confusión de píxeles](../../entrenamiento/figuras/informe_11_modelos/Figura7_confusion_pixeles.png)
 
-*Figura R3. Confusión de píxeles en prueba, en % de cada fila anotada, para YOLO26n, Mask R-CNN, U-Net y SegFormer.*
+*Figura 7. Confusión de píxeles en prueba, en % de cada fila anotada, para YOLO26n, Mask R-CNN, U-Net y SegFormer.*
 
-![Figura R4: comparación cualitativa](../../entrenamiento/figuras/ronda2/FiguraR4_comparacion_cualitativa.png)
+![Figura 8: comparación cualitativa](../../entrenamiento/figuras/informe_11_modelos/Figura8_comparacion_cualitativa.png)
 
-*Figura R4. Anotación frente a los cuatro modelos en cinco frutos de prueba, con la severidad total de cada uno. Los frutos se eligieron donde los cuatro modelos más discrepan, así que muestran errores típicos y no el rendimiento medio.*
+*Figura 8. Anotación frente a los cuatro modelos en cinco frutos de prueba, con la severidad total de cada uno. Los frutos se eligieron donde los cuatro modelos más discrepan, así que muestran errores típicos y no el rendimiento medio.*
 
 ## Severidad
 
-YOLO26n casi no tiene sesgo (+0,4 pp), mientras que los cuatro modelos de la ronda 2 sobrestiman la severidad entre 3,0 y 6,3 pp. Mask R-CNN es el que más se aleja: sus límites de acuerdo son ±34,4 pp, frente a ±22,9 pp de YOLO26n (figura R5).
+YOLO26n casi no tiene sesgo (+0,4 pp), mientras que los cuatro modelos de la ronda 2 sobrestiman la severidad entre 3,0 y 6,3 pp. Mask R-CNN es el que más se aleja: sus límites de acuerdo son ±34,4 pp, frente a ±22,9 pp de YOLO26n (Figura 9).
 
 | Modelo | Sesgo (pp) | Límites de acuerdo 95 % (pp) | Acierto de grado | κw grados |
 | --- | --- | --- | --- | --- |
@@ -120,9 +140,24 @@ YOLO26n casi no tiene sesgo (+0,4 pp), mientras que los cuatro modelos de la ron
 | SegFormer-B2 | +4,5 | ±25,9 | 73,4 % | 0,854 |
 | Mask R-CNN R50-FPN v2 | +6,3 | ±34,4 | 72,5 % | 0,783 |
 
-![Figura R5: severidad estimada frente a anotada](../../entrenamiento/figuras/ronda2/FiguraR5_severidad.png)
+![Figura 9: severidad estimada frente a anotada](../../entrenamiento/figuras/informe_11_modelos/Figura9_severidad.png)
 
-*Figura R5. (a) Severidad estimada frente a anotada, con el color del daño anotado, y (b) diagramas de Bland-Altman con el sesgo (línea continua) y los límites de acuerdo del 95 % (discontinuas), para los mismos cuatro modelos.*
+*Figura 9. (a) Severidad estimada frente a anotada, con el color del daño anotado, y (b) diagramas de Bland-Altman con el sesgo (línea continua) y los límites de acuerdo del 95 % (discontinuas), para los mismos cuatro modelos.*
+
+La Figura S5 muestra la misma dispersión para los 11 modelos. Los errores grandes se concentran en los frutos con antracnosis o con daños combinados en todas las arquitecturas.
+
+### Diagnóstico del fruto
+
+Si la app solo tuviera que decir qué daño domina en el fruto, YOLO26n acierta en 83,5 % de los frutos (F1 macro 0,822), seguido de U-Net (82,6 %), SegFormer (80,7 %) y Mask R-CNN (75,2 %) (Figura S6).
+
+| Modelo | Exactitud | F1 macro | Sensibilidad / especificidad antracnosis | Mancha de aceite | Roña |
+| --- | --- | --- | --- | --- | --- |
+| YOLO26n-seg (app) | **0,835** | **0,822** | 0,75 / **0,93** | 0,60 / **0,98** | 0,94 / **0,97** |
+| U-Net ResNet34 | 0,826 | 0,811 | **0,95** / 0,81 | **0,83** / 0,88 | 0,97 / 0,87 |
+| SegFormer-B2 | 0,807 | 0,784 | **0,95** / 0,88 | **0,83** / 0,84 | 0,97 / 0,63 |
+| Mask R-CNN R50-FPN v2 | 0,752 | 0,740 | 0,90 / 0,78 | 0,72 / 0,89 | **1,00** / 0,80 |
+
+La presencia de un daño se cuenta cuando el modelo predice al menos una lesión de esa clase con confianza suficiente. YOLO26n es el más específico: casi no anuncia daños que no hay. Los semánticos y Mask R-CNN son más sensibles y anuncian más daños falsos. Para un productor, un falso aviso de antracnosis cuesta más que una lesión pequeña sin detectar, lo que también favorece a YOLO26n.
 
 La prueba pareada (1000 remuestreos por imagen) compara cada modelo nuevo con YOLO26n. La diferencia es YOLO26n menos el otro modelo: en MAE, un valor negativo favorece a YOLO26n.
 
@@ -151,6 +186,28 @@ YOLO26n es el modelo más liviano que compite en severidad: 3,1 millones de par�
 - La latencia en CPU con ONNX solo existe para los modelos YOLO, porque `06_eficiencia.py` no exporta Mask R-CNN ni los semánticos. Medirla requiere exportarlos a ONNX, y no hace falta para la decisión: ya son 4 a 14 veces más lentos en GPU.
 - La primera evaluación de Mask R-CNN dio 1726 ms porque se midió mientras SegFormer entrenaba en la misma GPU (`resultados/eval_E1_maskrcnn_r50_test_gpu_compartida.json`). El valor de la tabla se repitió el 11 de diciembre con la GPU libre.
 
+## La app en el teléfono
+
+La app GulupaScan 0.4.0 usa YOLO26n en una cadena de dos modelos ONNX con un plan B (Figura 10). Con esa cadena, la severidad de la app concuerda con la anotada con CCC 0,892 y MAE 5,15 pp sobre las 109 fotos de prueba, igual que el modelo evaluado solo (CCC 0,884).
+
+![Figura 10. Cadena de análisis en el teléfono](../../entrenamiento/figuras/informe_11_modelos/Figura10_cadena_telefono.png)
+
+*Figura 10. Cadena de análisis en el teléfono, igual en Android e iOS. El modelo A (YOLO26n a 480 px, int8) encuentra el fruto; la foto se recorta con un margen del 10 % y fondo gris, y el modelo B (YOLO26n a 640 px, fp32, el modelo de este informe) segmenta las lesiones. Si A no encuentra el fruto, B analiza la foto completa y el resultado solo se acepta si B ve el fruto con confianza de al menos 0,5.*
+
+En un emulador de Pixel 8 (Android 17, CPU, 4 hilos), la app tarda 285–318 ms por foto (mediana) según la resolución elegida y usa unos 400 MB de memoria. La severidad calculada en Kotlin concuerda con la anotada con CCC 0,887 a resolución media, y en el 88 % de las fotos difiere menos de 1 pp de la réplica en Python (Figura 11). Ninguno de los modelos de la ronda 2 cabría en ese presupuesto: en GPU ya son de 4 a 14 veces más lentos que YOLO26n.
+
+![Figura 11. La app en el emulador](../../entrenamiento/figuras/informe_11_modelos/Figura11_app_emulador.png)
+
+*Figura 11. La app en el emulador Pixel 8 (109 fotos de prueba). (a) Mediana del tiempo por foto, desglosada por etapa, en las tres resoluciones; el punto y la barra negra marcan la mediana y el rango intercuartílico del total. (b) Severidad calculada por la app frente a la anotada, resolución media; color = tipo de daño anotado. (c) Severidad de la app (Kotlin) frente a la réplica en Python con el mismo ONNX. Línea discontinua = concordancia perfecta.*
+
+![Figura 12. Pantallas de la app en Android e iOS](../../entrenamiento/figuras/informe_11_modelos/Figura12_pantallas_android_ios.png)
+
+*Figura 12. Pantallas de GulupaScan 0.4.0 con la foto de mancha de aceite. Arriba, Android (emulador Pixel 8); abajo, iOS (simulador de iPhone). (a) Captura con selector de resolución. (b) Lesiones segmentadas y porcentaje de área. (c) Categoría comercial y consejo; en la captura de iOS se ve el rango anterior (5–15 %), corregido después. (d) Detalles técnicos: pasos intermedios, confianzas y tiempos. (e) Métricas de evaluación que ve el usuario. (f) Historial de análisis guardados en el teléfono.*
+
+![Figura 13. Android frente a iOS](../../entrenamiento/figuras/informe_11_modelos/Figura13_android_ios.png)
+
+*Figura 13. Las cinco fotos completas en Android (emulador Pixel 8) e iOS (simulador de iPhone), con el mismo modelo ONNX, a resolución alta. (a) Severidad total: anillo = anotada; puntos = cada plataforma. Las dos plataformas difieren en 0,3 pp como máximo. (b) Tiempo por foto con los modelos ya cargados: modelo A (sólido), modelo B (rayado) y, solo en Android, el resto del proceso (gris). Android: prueba instrumentada con el PC libre. iOS: tiempos que muestra la app en Detalles técnicos.*
+
 ## Discusión
 
 La ronda 2 confirma la elección de la ronda 1. El techo de rendimiento lo ponen los datos, no la arquitectura: once modelos muy distintos quedan entre 0,756 y 0,898 de CCC, con intervalos que se solapan.
@@ -169,18 +226,14 @@ Los modelos semánticos pintan bien los píxeles: U-Net iguala a YOLO26n en mIoU
 
 ### Inestabilidad en validación
 
-Los dos semánticos alcanzaron su mejor mIoU de validación muy pronto, en la época 16 (SegFormer, 0,434) y en la 28 (U-Net, 0,475), y luego bajaron hasta 0,29–0,32 (figura R6). El punto de control guardado es el del pico. Con solo 84 fotos de validación y 10 frutos con antracnosis, ese pico puede deberse en parte al azar. Lo mismo ocurrió en la ronda 1 con el ajuste de hiperparámetros, que mejoró en validación y empeoró en prueba.
-
-![Figura R6: curvas de validación](../../entrenamiento/figuras/ronda2/FiguraR6_curvas_entrenamiento.png)
-
-*Figura R6. Validación por época. (a) mAP50-95 de Mask R-CNN, medido con el evaluador propio, junto a YOLO26n, medido por Ultralytics: las dos escalas no son directamente comparables. (b) mIoU de lesiones de U-Net y SegFormer, evaluado cada 4 épocas.*
+Los dos semánticos alcanzaron su mejor mIoU de validación muy pronto, en la época 16 (SegFormer, 0,434) y en la 28 (U-Net, 0,475), y luego bajaron hasta 0,29–0,32 (Figura S2). El punto de control guardado es el del pico. Con solo 84 fotos de validación y 10 frutos con antracnosis, ese pico puede deberse en parte al azar. Lo mismo ocurrió en la ronda 1 con el ajuste de hiperparámetros, que mejoró en validación y empeoró en prueba.
 
 ### Limitaciones
 
-- **Una sola semilla** para los modelos de la ronda 2. En la ronda 1, la desviación entre semillas de YOLO26n fue de ±0,015 en CCC, comparable a varias de las diferencias de esta tabla.
+- **Una sola semilla** para los modelos de la ronda 2. En la ronda 1, la desviación entre semillas de YOLO26n fue de ±0,015 en CCC, comparable a varias de las diferencias de esta tabla (Figura S8).
 - **Sin latencia en CPU ni en el teléfono** para Mask R-CNN y los semánticos.
 - **Hiperparámetros por defecto** en Mask R-CNN y en los semánticos, sin ajuste.
-- **Figura R4 no representativa:** sus frutos se eligieron donde los cuatro modelos más discrepan, para mostrar los errores, y no reflejan el rendimiento medio.
+- **Figura 8 no representativa:** sus frutos se eligieron donde los cuatro modelos más discrepan, para mostrar los errores, y no reflejan el rendimiento medio.
 
 ## Conclusión
 
@@ -193,6 +246,44 @@ Próximos pasos, en orden de impacto esperado:
 3. Si tras corregir los datos U-Net sigue ganando en antracnosis, medirlo en el teléfono antes de reconsiderar un modelo híbrido.
 4. Repetir con semillas 1 y 2 los modelos de la ronda 2 si se van a publicar.
 
+## Material suplementario
+
+![Figura S1. Curvas de entrenamiento YOLO](../../entrenamiento/figuras/informe_11_modelos/FiguraS1_curvas_entrenamiento_yolo.png)
+
+*Figura S1. Curvas de entrenamiento de los seis modelos YOLO de una etapa (ronda 1): pérdida de segmentación y mAP50-95 de máscaras en validación por época.*
+
+![Figura S2. Curvas de validación de la ronda 2](../../entrenamiento/figuras/informe_11_modelos/FiguraS2_curvas_validacion_ronda2.png)
+
+*Figura S2. Validación por época en la ronda 2. (a) mAP50-95 de Mask R-CNN, medido con el evaluador propio, junto a YOLO26n, medido por Ultralytics: las dos escalas no son directamente comparables. (b) mIoU de lesiones de U-Net y SegFormer, evaluado cada 4 épocas. Los dos semánticos llegan a su mejor valor pronto (épocas 16 y 28) y luego bajan.*
+
+![Figura S3. Curvas de precisión–sensibilidad](../../entrenamiento/figuras/informe_11_modelos/FiguraS3_curvas_PR.png)
+
+*Figura S3. Curvas de precisión–sensibilidad a IoU 0,5 por daño, en prueba, para YOLO26n, Mask R-CNN, U-Net y SegFormer. El recuadro de cada panel da el AP50 de cada modelo. En los semánticos la confianza de cada lesión es la probabilidad media de sus píxeles.*
+
+![Figura S4. Sensibilidad según tamaño](../../entrenamiento/figuras/informe_11_modelos/FiguraS4_sensibilidad_vs_tamano.png)
+
+*Figura S4. Sensibilidad (IoU ≥ 0,5) según el área de la lesión anotada, en % del fruto, por daño y modelo. Bajo cada intervalo, el número de lesiones anotadas; solo se dibujan los intervalos con al menos 3 lesiones, por eso faltan puntos en algunas clases.*
+
+![Figura S5. Severidad de los 11 modelos](../../entrenamiento/figuras/informe_11_modelos/FiguraS5_severidad_11_modelos.png)
+
+*Figura S5. Severidad estimada frente a anotada en las 109 fotos de prueba para los 11 modelos, ordenados por CCC. Línea discontinua = concordancia perfecta; color = daño anotado; títulos en color = modelos de la ronda 2.*
+
+![Figura S6. Diagnóstico del fruto](../../entrenamiento/figuras/informe_11_modelos/FiguraS6_diagnostico_fruto.png)
+
+*Figura S6. Diagnóstico del fruto por daño dominante (el daño con más área; sano si no hay lesiones), en número de frutos, para YOLO26n, Mask R-CNN, U-Net y SegFormer. La diagonal son los aciertos.*
+
+![Figura S7. Mapa de métricas](../../entrenamiento/figuras/informe_11_modelos/FiguraS7_mapa_metricas.png)
+
+*Figura S7. Las 13 métricas principales de los 11 modelos. El color indica la posición de cada modelo dentro de la columna (más oscuro = mejor; en MAE y latencia, menor es mejor). En negrita, el mejor de cada columna. Filas ordenadas por CCC de severidad.*
+
+![Figura S8. Variación entre semillas](../../entrenamiento/figuras/informe_11_modelos/FiguraS8_semillas.png)
+
+*Figura S8. Variación entre semillas (0, 1 y 2) de YOLO26n sin ajustar (E1, el de la app) y con hiperparámetros ajustados (T2). Sin ajustar: CCC 0,867 ± 0,015, MAE 5,47 ± 0,21 pp. Ajustado: CCC 0,825 ± 0,042, MAE 6,17 ± 0,69 pp. La estrella es la semilla que usa la app. El ajuste mejoró la validación y empeoró la prueba en las tres semillas.*
+
+![Figura S9. Galería de severidad](../../entrenamiento/figuras/informe_11_modelos/FiguraS9_galeria_severidad.png)
+
+*Figura S9. Galería de prueba con YOLO26n, ordenada por severidad dentro de cada tipo de daño: fruto sin fondo y mapa de tejido sano frente a dañado, con la severidad estimada.*
+
 ## Reproducibilidad
 
 Todo el proceso está en la carpeta `entrenamiento/` de los dos repositorios, en la rama `feature/modelo-v2-yolo26n`: [LCastillo9806/GulupaScan](https://github.com/LCastillo9806/GulupaScan/tree/feature/modelo-v2-yolo26n) y [jf-floresriera/gulupascaner](https://github.com/jf-floresriera/gulupascaner/tree/feature/modelo-v2-yolo26n).
@@ -202,7 +293,8 @@ Todo el proceso está en la carpeta `entrenamiento/` de los dos repositorios, en
 | Entrenar Mask R-CNN, SegFormer y U-Net en serie (reanudan desde `last.pth` si se cortan) | `codigo/ronda2.sh`, `codigo/02_maskrcnn.py`, `codigo/08_semantico.py` |
 | Evaluar un modelo en prueba | `codigo/03_evaluar.py test <modelo>` |
 | Tabla con todos los modelos | `codigo/17_tabla_todos.py` → `resultados/tabla_todos_resumen.csv` y `tabla_todos_modelos.csv` |
-| Figuras R1–R6 y prueba pareada | `codigo/18_fig_ronda2.py` → `figuras/ronda2/` y `resultados/prueba_pareada_ronda2.json` |
+| Figuras de la comparación y prueba pareada | `codigo/18_fig_ronda2.py` → `figuras/ronda2/` y `resultados/prueba_pareada_ronda2.json` |
+| Figuras de este informe con su numeración final (1–13 y S1–S9, PNG y PDF), diagnóstico del fruto | `codigo/19_fig_completas.py` → `figuras/informe_11_modelos/` y `resultados/diagnostico_fruto_ronda2.json` |
 | Curvas por época de cada corrida | `corridas/<modelo>/historial.json` (Mask R-CNN y semánticos) o `results.csv` (YOLO) |
 | Registros por imagen para regenerar figuras sin volver a evaluar | `resultados/regs/<modelo>_test.pkl` |
 

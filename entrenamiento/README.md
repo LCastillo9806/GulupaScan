@@ -32,7 +32,7 @@ Entrenados el 10 de diciembre de 2026 con `codigo/ronda2.sh` y evaluados con el 
 
 - Bootstrap pareado frente a YOLO26n (`resultados/prueba_pareada_ronda2.json`): Mask R-CNN es peor en MAE (p = 0,038) y CCC (p = 0,040); U-Net y SegFormer, peores en mAP (p ≤ 0,01). Ningún modelo nuevo es mejor en ninguna métrica.
 - U-Net confunde mucho menos la mancha de aceite con antracnosis (8 % de los píxeles, frente a 25 % de YOLO26n y 50 % de Mask R-CNN), pero es peor en roña. El modelo híbrido (YOLO para roña y U-Net para el resto) se descartó: no mejora la severidad de forma significativa.
-- Todas las métricas de todos los modelos y variantes: `resultados/tabla_todos_resumen.csv` y `tabla_todos_modelos.csv` (`codigo/17_tabla_todos.py`). Figuras R1–R6: `figuras/ronda2/` (`codigo/18_fig_ronda2.py`).
+- Todas las métricas de todos los modelos y variantes: `resultados/tabla_todos_resumen.csv` y `tabla_todos_modelos.csv` (`codigo/17_tabla_todos.py`). Figuras R1–R6: `figuras/ronda2/` (`codigo/18_fig_ronda2.py`). Las 22 figuras del informe con su numeración final (principales 1–13 y suplementarias S1–S9): `figuras/informe_11_modelos/` (`codigo/19_fig_completas.py`).
 - Los pesos de la ronda 2 (100–184 MB cada uno) no se suben; `ronda2.sh` los regenera en unas 6 h. Cierre el emulador de Android antes de entrenar: ocupa memoria virtual y colgó a Mask R-CNN una vez.
 
 ## Modelos ONNX listos para usar
@@ -89,6 +89,7 @@ Orden de ejecución. Las rutas absolutas apuntan al PC de entrenamiento (`C:\Use
 | `02_maskrcnn.py`, `08_semantico.py`, `ronda2.sh` | Ronda 2: Mask R-CNN y modelos semánticos (U-Net, SegFormer), en serie; reanudan desde `last.pth` si se cortan |
 | `17_tabla_todos.py` | Reúne todas las evaluaciones en `resultados/tabla_todos_*.csv` |
 | `18_fig_ronda2.py` | Figuras R1–R6 de la comparación de los 11 modelos y prueba pareada frente a YOLO26n |
+| `19_fig_completas.py` | Figuras nuevas del informe de los 11 modelos (estrategias, cadena del teléfono, curvas PR, sensibilidad por tamaño, severidad de los 11, diagnóstico del fruto, mapa de métricas, semillas) y numeración final 1–13 y S1–S9 |
 | `15_fig_movil.py` | Figura 9: la app en el emulador (a partir de `resultados/movil/`) |
 | `16_fig_dispositivos.py` | Figura 11: Android frente a iOS con las cinco fotos completas |
 | `06_eficiencia.py` | Parámetros, GFLOPs, tamaño y latencia ONNX en CPU |
@@ -111,6 +112,7 @@ Entorno: Python 3.12, Ultralytics 8.4.193, PyTorch 2.11 + CUDA 12.8, ONNX Runtim
 | `figuras/` | Figuras del informe con su numeración final (Figura1–11, FiguraS1–S6) |
 | `figuras/fuente/` | Las mismas figuras tal como las escriben los scripts, en PNG y PDF vectorial, con sus nombres de trabajo |
 | `figuras/ronda2/` | Figuras R1–R6 de la comparación de los 11 modelos (PNG y PDF) |
+| `figuras/informe_11_modelos/` | Las 22 figuras del informe de los 11 modelos con su numeración final: principales 1–13 y suplementarias S1–S9 (PNG, y PDF vectorial de las generadas por código) |
 | `resultados/regs/` | Registros por imagen (`.pkl`) de cada evaluación: permiten regenerar las figuras sin volver a evaluar |
 
 Los datos (fotos y anotaciones, unos 830 MB entre el export de Roboflow y los conjuntos derivados) no se incluyen:
@@ -132,6 +134,7 @@ Todo el proceso está en el repositorio, pero no todo se necesita para usar o re
 | `corridas/E2B_yolo11s_lesiones_1024/` | Variante YOLO11s de la etapa B, probada en la ronda 2 y descartada |
 | `corridas/E1_maskrcnn_r50/`, `corridas/E4_*/` | Curvas por época (`historial.json`) de los modelos de la ronda 2; sin pesos |
 | `figuras/ronda2/` | Comparación de los 11 modelos; no hace falta para usar la app |
+| `figuras/informe_11_modelos/` | Copia numerada de las figuras para el informe; no hace falta para usar la app ni para entrenar |
 | `resultados/sin_nms/` | Exportación ONNX sin NMS (cabeza uno a uno), descartada |
 | `figuras/fuente/` | Copias de trabajo de las figuras; las del informe están en `figuras/` |
 | `resultados/regs/` | Solo para regenerar figuras; las cifras ya están en los JSON y CSV |

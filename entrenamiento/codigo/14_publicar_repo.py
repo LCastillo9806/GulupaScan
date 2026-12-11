@@ -49,6 +49,9 @@ def main():
     # ronda 2: comparación de los 11 modelos (18_fig_ronda2.py), PNG y PDF
     for f in glob.glob(os.path.join(R, 'informe', 'ronda2', '*.*')):
         copiar(f, os.path.join(DST, 'figuras', 'ronda2', os.path.basename(f)))
+    # informe completo con los 11 modelos (19_fig_completas.py): figuras 1-13 y S1-S9, PNG y PDF
+    for f in glob.glob(os.path.join(R, 'informe', 'final_11', '*.*')):
+        copiar(f, os.path.join(DST, 'figuras', 'informe_11_modelos', os.path.basename(f)))
     for f in glob.glob(os.path.join(R, 'informe', 'figuras', '*.*')):
         copiar(f, os.path.join(DST, 'figuras', 'fuente', os.path.basename(f)))
     for d in sorted(glob.glob(os.path.join(R, 'runs', '*'))):
